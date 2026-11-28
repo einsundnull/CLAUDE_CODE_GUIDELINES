@@ -200,7 +200,9 @@ berührt hat, untersucht auf:
     und Löschen nur ausdrücklich)
   - Sperren und Reservierungen ohne Ende
   - Endlosschleifen und sich selbst auslösende Ereignisse
-  - Redundanz und veraltete Implementierungen
+  - Redundanz und veraltete Implementierungen; toter Code (seit 2026-11-28, WEB §33): das
+    Totcode-Werkzeug des Projekts über die berührten Seiten laufen lassen, Funde mit Kürzel
+    T1–T10 nennen; T10 (Aufruf ins Leere) ist ein Fehler, Befund MITTEL oder höher
   - Reste auf der Platte (seit 2026-11-11): Kopien, scratchpad-Dateien über 50 MB,
     alte Werkzeug-Versionen, Ausgaben ohne Obergrenze, Test-Profile
     (Regeln: AUFRAEUMEN_UNIVERSAL.md §A0)

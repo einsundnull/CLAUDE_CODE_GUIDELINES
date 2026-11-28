@@ -1,7 +1,7 @@
 # WEB_GUIDELINES_UNIVERSAL — verbindliche Standards für ALLE Web-Projekte
 
 > **QUELLE:** `CLAUDE_CODE_GUIDELINES/universal/WEB_GUIDELINES_UNIVERSAL.md` (DIES IST DIE QUELLE)
-> **STAND:** 2026-11-15 (§32 NEU: Speichern im Hintergrund, Löschen fragt, Medien vorladen, nie still kappen); davor 2026-11-11 (§30 NEU: was andere ändern können, erscheint live); davor 2026-11-06 (§10 Lesefolge in der CLAUDE.md statt Startblock, §14 Findbares entfällt, §16 Wortlaut in KERN.md); 2026-11-06 (Regeln aus der Fehler-Auswertung WingsOfFury: §0, §1, §5, §6, §8, §13, §15, §21; Anhang berichtigt); davor 2026-10-30 (§13 + §14: Verweis auf PERFORMANCE_UNIVERSAL.md, Leistungs-Zeilen im Steckbrief); davor 2026-10-29 (§29 NEU: Dialoge sind app-spezifisch, nie generisch); davor 2026-10-28 (§21 Regel 7 NEU: jedes Mockup ist über den Project Hub erreichbar); davor 2026-10-24 (§28 NEU: Auth Guard — Seiten mit Anmeldepflicht sind ohne Anmeldung gesperrt); davor 2026-10-23 (§27 NEU: kein Layout Shift — Layout springt nicht durch kleine Änderungen); davor 2026-10-14 (Memo: Wertschätzung und Umgang); davor 2026-10-11 (§26 NEU: Chat-Nachrichten in Spalten, Häkchen nur wo nötig); davor 2026-10-11 (§25 NEU: Bot-Kontrolle — der Benutzer wird gerufen, nie umgangen); davor 2026-10-09 (§24 NEU: Dialog hochkant im Goldenen Schnitt, nutzt seine Höhe); davor 2026-10-08 (§23 NEU: ein Dialog passt ohne Scrollen auf den Bildschirm); davor 2026-10-06 (§22 NEU: Fehlermeldungen schließt der Benutzer — nie die Zeit); davor 2026-10-05 (§10: Kopf der WEITERMACHEN_PROMPT.txt ist der Startblock); davor 2026-10-04 (§21 NEU: ein Mockup ist Single Source of Truth — es lädt die Bausteine der App); davor 2026-09-29 (§20 NEU: Tooltips sprechen zum Benutzer und verdecken kein offenes Fenster); davor 2026-09-28 (§19 NEU: Kennung jedes Bedienelements; §18 NEU: Quick Buttons); davor 2026-09-27 (§17 NEU: Text-Werkstatt); davor 2026-09-22 (§2: Stufenziffer an mehrstufigen Schaltern); davor 2026-09-05
+> **STAND:** 2026-11-28 (§33 NEU: toter Code — Werkzeug, Kategorien T1–T10, nach dem Löschen erneut suchen, Wache); davor 2026-11-15 (§32 NEU: Speichern im Hintergrund, Löschen fragt, Medien vorladen, nie still kappen); davor 2026-11-11 (§30 NEU: was andere ändern können, erscheint live); davor 2026-11-06 (§10 Lesefolge in der CLAUDE.md statt Startblock, §14 Findbares entfällt, §16 Wortlaut in KERN.md); 2026-11-06 (Regeln aus der Fehler-Auswertung WingsOfFury: §0, §1, §5, §6, §8, §13, §15, §21; Anhang berichtigt); davor 2026-10-30 (§13 + §14: Verweis auf PERFORMANCE_UNIVERSAL.md, Leistungs-Zeilen im Steckbrief); davor 2026-10-29 (§29 NEU: Dialoge sind app-spezifisch, nie generisch); davor 2026-10-28 (§21 Regel 7 NEU: jedes Mockup ist über den Project Hub erreichbar); davor 2026-10-24 (§28 NEU: Auth Guard — Seiten mit Anmeldepflicht sind ohne Anmeldung gesperrt); davor 2026-10-23 (§27 NEU: kein Layout Shift — Layout springt nicht durch kleine Änderungen); davor 2026-10-14 (Memo: Wertschätzung und Umgang); davor 2026-10-11 (§26 NEU: Chat-Nachrichten in Spalten, Häkchen nur wo nötig); davor 2026-10-11 (§25 NEU: Bot-Kontrolle — der Benutzer wird gerufen, nie umgangen); davor 2026-10-09 (§24 NEU: Dialog hochkant im Goldenen Schnitt, nutzt seine Höhe); davor 2026-10-08 (§23 NEU: ein Dialog passt ohne Scrollen auf den Bildschirm); davor 2026-10-06 (§22 NEU: Fehlermeldungen schließt der Benutzer — nie die Zeit); davor 2026-10-05 (§10: Kopf der WEITERMACHEN_PROMPT.txt ist der Startblock); davor 2026-10-04 (§21 NEU: ein Mockup ist Single Source of Truth — es lädt die Bausteine der App); davor 2026-09-29 (§20 NEU: Tooltips sprechen zum Benutzer und verdecken kein offenes Fenster); davor 2026-09-28 (§19 NEU: Kennung jedes Bedienelements; §18 NEU: Quick Buttons); davor 2026-09-27 (§17 NEU: Text-Werkstatt); davor 2026-09-22 (§2: Stufenziffer an mehrstufigen Schaltern); davor 2026-09-05
 >
 > **Status: VERBINDLICH** für jedes HTML/CSS/JS-Projekt, dessen `CLAUDE.md`
 > auf diese Datei zeigt. Abgeleitet aus `JAVA_GUIDELINES_UNIVERSAL.md`
@@ -1144,6 +1144,48 @@ in einem Fachdokument — und dort vergessen.
 
 **Warum:** Alle vier Fehler waren unsichtbar, bis Daten fehlten: verlorene Änderungen nach dem App-Wechsel, ein
 gelöschtes Bild ohne Rückweg, ein Lautsprecher, der am iPhone stumm blieb, ein Satz, dem das Ende fehlte.
+
+---
+
+## §33 Toter Code: mit Werkzeug finden, in Kategorien melden, nach dem Löschen erneut suchen  [B]
+
+> **Verbindlich ab 2026-11-28**, bestellt vom User im Projekt myLangSite. Anlass: 5000 tote Zeilen im Chat, danach
+> 1600 im Kalender. Dabei fanden sich drei Aufrufe ins Leere (ein Name blieb immer „Gebucht“) und fünf
+> Datenbank-Lesungen, deren Ergebnis niemand las.
+
+1. **Toter Code wird mit einem Werkzeug des Projekts gesucht, nicht nach Gefühl.** Es nimmt eine Liste von Seiten
+   als Umfang. „Benutzt“ heißt: irgendwo im ausgelieferten Code. Tests, Mockups und Doku zählen nicht. Ein Name,
+   den nur ein Test benutzt, wird gemeldet, nicht still behalten.
+2. **Jeder Fund trägt eine Kategorie.** Werkzeug, Bericht und Projektregel benutzen dieselben Kürzel:
+
+   | Kürzel | Was | Löschen? |
+   |---|---|---|
+   | T1 | Datei, die keine Seite lädt | ja |
+   | T2 | Deklaration ohne Aufrufer (Funktion, Methode, Klasse, `window.x`); auch Ketten „tot ruft tot“ | ja |
+   | T3 | Modul-lokal tot: nicht exportiert, Name kommt in der Datei nur einmal vor | ja |
+   | T4 | Import, den die Datei nicht benutzt | ja; ganze Zeile nur, wenn die Seite das Modul anders lädt |
+   | T5 | Variable, die niemand liest. **Teuer**, wenn ihr Wert aus `await` kommt (Netz, Datenbank) | ja; Ausdruck mit Wirkung bleibt ohne Namen stehen |
+   | T6 | Auskommentierter Code (der Kommentar parst als Anweisung) | ja; „geparkt“ nur mit TODO-Kennung |
+   | T7 | CSS ohne Element, `@keyframes` ohne Benutzer, leeres `@media` | ja |
+   | T8 | Übersetzungs-Schlüssel ohne Benutzer (auch Server-Code zählt als Benutzer) | ja, in allen Sprachen, Cache-Version +1 |
+   | T9 | Ausnahme-Eintrag ohne Treffer, auch doppelte | ja |
+   | T10 | Aufruf ins Leere: `this.x()` / `Klasse.x()`, aber `x` gibt es nicht | **Fehler**: beheben, nicht nur löschen |
+   | K | Konsolen-Hilfe (`debug…`, `getDebugInfo`) | nur melden; was sie ruft, gilt als benutzt |
+   | P | Nur Test/Mockup benutzt | nur melden; der User entscheidet |
+   | S | Browser-Spiegel einer Server-Datei, ein Test vergleicht beide | behalten |
+3. **Vor dem Löschen ein Trockenlauf, Löschen mit Prüfung des erwarteten Inhalts** (Prompt_Handling
+   „Massenänderung“). Das Werkzeug selbst löscht nie.
+4. **Nach dem Löschen läuft das Werkzeug noch einmal.** Löschen schafft neuen toten Code: Imports, die nur der
+   gelöschte Teil brauchte, Übersetzungen und CSS-Klassen seines Textes, lokale Namen, die einen gleichnamigen
+   Import verdeckten. Erst ein Lauf ohne neue Funde schließt die Arbeit ab.
+5. **Eine Wache im Prüfstand hält den aufgeräumten Bereich bei 0.** Sie war gegen den alten Stand einmal rot
+   (PRÜFSTAND §S1). Eine Ausnahmeliste meldet eigene Einträge ohne Treffer (T9).
+6. **Grenzen stehen im Werkzeug und im Bericht.** Namen gelten im ganzen Code: Ein gleichnamiger Aufruf an anderer
+   Stelle macht eine Methode „lebendig“. Aufrufe über berechnete Namen (`obj[name]()`) zählt das Werkzeug auf und
+   prüft sie nicht. Kein Bericht nennt „0 tote Zeilen“ ohne diese Grenzen.
+
+**Warum:** Toter Code ist nicht harmlos. Er kostet Lesungen (Geld), verdeckt echte Fehler und führt beim Lesen in
+die Irre. Er entsteht immer wieder neu, also braucht es eine Wache, nicht eine einmalige Aufräumaktion.
 
 ---
 
