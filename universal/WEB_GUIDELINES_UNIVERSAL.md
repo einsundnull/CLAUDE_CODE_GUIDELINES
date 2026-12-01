@@ -1,7 +1,7 @@
 # WEB_GUIDELINES_UNIVERSAL — verbindliche Standards für ALLE Web-Projekte
 
 > **QUELLE:** `CLAUDE_CODE_GUIDELINES/universal/WEB_GUIDELINES_UNIVERSAL.md` (DIES IST DIE QUELLE)
-> **STAND:** 2026-11-28 (§33 NEU: toter Code — Werkzeug, Kategorien T1–T10, nach dem Löschen erneut suchen, Wache); davor 2026-11-15 (§32 NEU: Speichern im Hintergrund, Löschen fragt, Medien vorladen, nie still kappen); davor 2026-11-11 (§30 NEU: was andere ändern können, erscheint live); davor 2026-11-06 (§10 Lesefolge in der CLAUDE.md statt Startblock, §14 Findbares entfällt, §16 Wortlaut in KERN.md); 2026-11-06 (Regeln aus der Fehler-Auswertung WingsOfFury: §0, §1, §5, §6, §8, §13, §15, §21; Anhang berichtigt); davor 2026-10-30 (§13 + §14: Verweis auf PERFORMANCE_UNIVERSAL.md, Leistungs-Zeilen im Steckbrief); davor 2026-10-29 (§29 NEU: Dialoge sind app-spezifisch, nie generisch); davor 2026-10-28 (§21 Regel 7 NEU: jedes Mockup ist über den Project Hub erreichbar); davor 2026-10-24 (§28 NEU: Auth Guard — Seiten mit Anmeldepflicht sind ohne Anmeldung gesperrt); davor 2026-10-23 (§27 NEU: kein Layout Shift — Layout springt nicht durch kleine Änderungen); davor 2026-10-14 (Memo: Wertschätzung und Umgang); davor 2026-10-11 (§26 NEU: Chat-Nachrichten in Spalten, Häkchen nur wo nötig); davor 2026-10-11 (§25 NEU: Bot-Kontrolle — der Benutzer wird gerufen, nie umgangen); davor 2026-10-09 (§24 NEU: Dialog hochkant im Goldenen Schnitt, nutzt seine Höhe); davor 2026-10-08 (§23 NEU: ein Dialog passt ohne Scrollen auf den Bildschirm); davor 2026-10-06 (§22 NEU: Fehlermeldungen schließt der Benutzer — nie die Zeit); davor 2026-10-05 (§10: Kopf der WEITERMACHEN_PROMPT.txt ist der Startblock); davor 2026-10-04 (§21 NEU: ein Mockup ist Single Source of Truth — es lädt die Bausteine der App); davor 2026-09-29 (§20 NEU: Tooltips sprechen zum Benutzer und verdecken kein offenes Fenster); davor 2026-09-28 (§19 NEU: Kennung jedes Bedienelements; §18 NEU: Quick Buttons); davor 2026-09-27 (§17 NEU: Text-Werkstatt); davor 2026-09-22 (§2: Stufenziffer an mehrstufigen Schaltern); davor 2026-09-05
+> **STAND:** 2026-12-01 (§34 NEU: Zeitzonen — eine Umrechnung, Anzeige in Profil-Zone, kein fester Rückfall, Prüfliste 16 Fehlerquellen, bin/tz-check.mjs); davor 2026-11-28 (§33 NEU: toter Code — Werkzeug, Kategorien T1–T10, nach dem Löschen erneut suchen, Wache); davor 2026-11-15 (§32 NEU: Speichern im Hintergrund, Löschen fragt, Medien vorladen, nie still kappen); davor 2026-11-11 (§30 NEU: was andere ändern können, erscheint live); davor 2026-11-06 (§10 Lesefolge in der CLAUDE.md statt Startblock, §14 Findbares entfällt, §16 Wortlaut in KERN.md); 2026-11-06 (Regeln aus der Fehler-Auswertung WingsOfFury: §0, §1, §5, §6, §8, §13, §15, §21; Anhang berichtigt); davor 2026-10-30 (§13 + §14: Verweis auf PERFORMANCE_UNIVERSAL.md, Leistungs-Zeilen im Steckbrief); davor 2026-10-29 (§29 NEU: Dialoge sind app-spezifisch, nie generisch); davor 2026-10-28 (§21 Regel 7 NEU: jedes Mockup ist über den Project Hub erreichbar); davor 2026-10-24 (§28 NEU: Auth Guard — Seiten mit Anmeldepflicht sind ohne Anmeldung gesperrt); davor 2026-10-23 (§27 NEU: kein Layout Shift — Layout springt nicht durch kleine Änderungen); davor 2026-10-14 (Memo: Wertschätzung und Umgang); davor 2026-10-11 (§26 NEU: Chat-Nachrichten in Spalten, Häkchen nur wo nötig); davor 2026-10-11 (§25 NEU: Bot-Kontrolle — der Benutzer wird gerufen, nie umgangen); davor 2026-10-09 (§24 NEU: Dialog hochkant im Goldenen Schnitt, nutzt seine Höhe); davor 2026-10-08 (§23 NEU: ein Dialog passt ohne Scrollen auf den Bildschirm); davor 2026-10-06 (§22 NEU: Fehlermeldungen schließt der Benutzer — nie die Zeit); davor 2026-10-05 (§10: Kopf der WEITERMACHEN_PROMPT.txt ist der Startblock); davor 2026-10-04 (§21 NEU: ein Mockup ist Single Source of Truth — es lädt die Bausteine der App); davor 2026-09-29 (§20 NEU: Tooltips sprechen zum Benutzer und verdecken kein offenes Fenster); davor 2026-09-28 (§19 NEU: Kennung jedes Bedienelements; §18 NEU: Quick Buttons); davor 2026-09-27 (§17 NEU: Text-Werkstatt); davor 2026-09-22 (§2: Stufenziffer an mehrstufigen Schaltern); davor 2026-09-05
 >
 > **Status: VERBINDLICH** für jedes HTML/CSS/JS-Projekt, dessen `CLAUDE.md`
 > auf diese Datei zeigt. Abgeleitet aus `JAVA_GUIDELINES_UNIVERSAL.md`
@@ -1186,6 +1186,64 @@ gelöschtes Bild ohne Rückweg, ein Lautsprecher, der am iPhone stumm blieb, ein
 
 **Warum:** Toter Code ist nicht harmlos. Er kostet Lesungen (Geld), verdeckt echte Fehler und führt beim Lesen in
 die Irre. Er entsteht immer wieder neu, also braucht es eine Wache, nicht eine einmalige Aufräumaktion.
+
+---
+
+## §34 Zeitzonen: eine Umrechnung, alle Fälle, ein Test  [A/C]
+
+> **Verbindlich ab 2026-12-01**, bestellt vom User im Projekt myLangSite. Anlass: Lehrkraft und Schüler in
+> verschiedenen Zonen sahen verschiedene Uhrzeiten für dieselbe Stunde. Gefunden in drei Aufgaben: sechs eigene
+> Umrechner, ein Versatz in ganzen Stunden (Indien 5 statt 5,5), eine Absage-Nachricht mit falscher Uhrzeit,
+> sieben Anzeigen in der Zone des Geräts statt der des Profils, ein fester Rückfall auf Berlin.
+> Gilt für jede App, in der Zeiten zwischen Menschen oder über Tage hinweg gelten. Zeitzonen sind ein [C]-Gebiet.
+
+1. **Gespeichert wird ein Zeitpunkt in UTC.** Wiederkehrende Zeiten (Wochenplan, Serie) speichern Wanduhr und
+   Zone, sonst rücken sie bei der Sommerzeit um eine Stunde. Reine Datumswerte (Geburtstag, Filter „von–bis“)
+   werden nie umgerechnet.
+2. **Es gibt EINEN Baustein für die Umrechnung**: Wanduhr → UTC, UTC → Wanduhr, Versatz, Zonenname. Dazu einen
+   Formatierer je Zone. Keine zweite Fassung, auch keine „kleine Hilfsfunktion“. Gleiches gilt für den Server: dort
+   ein eigener Baustein, nicht drei Formatierer in drei Dateien.
+3. **Jede Anzeige nennt ihre Zone ausdrücklich**: die Zone im Profil des LESERS. `Intl.DateTimeFormat` oder
+   `toLocale…String` ohne `timeZone` ist verboten. Die Gerätezone gilt nur, wenn kein Profil bekannt ist, und in
+   Admin-Ansichten für die eigene Uhr.
+4. **Ein Text für eine andere Person** (Chat, Mail, Push, Kalender-Eintrag) steht in DEREN Zone. Besser: die Zeit
+   als Daten speichern (UTC + Zone) und erst beim Lesen formatieren. Mails nennen die Zone dazu („09:00 (Asia/Tokyo,
+   GMT+9)“). Nie eine Anzeige-Zeit eines Geräts als UTC weitergeben.
+5. **Kein fester Rückfall auf eine Stadt.** Kann das Profil nicht gelesen werden: die gemerkte Profil-Zone dieses
+   Kontos, sonst die Gerätezone. Der Rückfall wird nicht gecacht, der nächste Lesevorgang korrigiert ihn.
+6. **Ein Test, der nach jeder Änderung an Umrechnung oder Anzeige läuft und Fehler findet:**
+   - Der Baustein läuft durch `bin/tz-check.mjs` dieses Repos (`--modul <pfad>`). Das Werkzeug prüft 12 Zonen, die
+     Tage um alle Umstellungen und 4 Gerätezonen gegen einen zweiten Rechenweg. `--rot` zeigt, dass es Fehler findet.
+     Eingebunden über den Pfad, nie kopiert.
+   - Projekt-Tests laufen in mehreren Gerätezonen (`TZ=…`), nicht nur in der des Entwicklers.
+   - Ein Klicktest hat zwei Personen in verschiedenen Zonen UND eine Gerätezone, die nicht die Profil-Zone ist.
+   - Eine Wache „eine Quelle“ im Prüfstand verbietet eigene Umrechnung und Formatierer ohne Zone außerhalb des
+     Bausteins. Sie war einmal rot (PRÜFSTAND §S1).
+
+**Prüfliste: 16 Fehlerquellen** (jede Aufgabe, die Zeiten berührt, geht sie durch):
+
+| Nr | Fehlerquelle | Woran man den Fehler erkennt | Was ihn fängt |
+|---|---|---|---|
+| 1 | Datumsformat doppelt gebaut (Bindestrich ↔ Unterstrich) | Kennung verfehlt ihr Dokument | Wache „eine Quelle“ |
+| 2 | Nicht in UTC gespeichert | Zeit springt beim Zonenwechsel | Matrix-Test |
+| 3 | Gegenseite nicht umgerechnet | Beide sehen dieselbe Ziffer | Klicktest zwei Zonen |
+| 4 | Sommerzeit an verschiedenen Tagen (USA, Europa, Süden) | Abstand stimmt nur halbes Jahr | `tz-check.mjs`, Wochen um die Umstellung |
+| 5 | Uhrzeit fehlt (Frühjahr) oder doppelt (Herbst) | 02:30 wird Fehler oder falsche Stunde | Anker in `tz-check.mjs` |
+| 6 | Tagesgrenze (Mo 23:00 New York = Di 13:00 Tokio) | Falscher Wochentag, „heute“ falsch | Matrix, Klicktest |
+| 7 | Krumme Zonen (+5:30, +5:45, 30-min-Sommerzeit) | Zeiten fallen aus dem Raster, „+4h“ statt „+4:30“ | `tz-check.mjs` |
+| 8 | Extreme (+14 bis −11, zwei Kalendertage Abstand) | Datum zwei Tage daneben | `tz-check.mjs` |
+| 9 | Server: Fristen, Erinnerungen, „jetzt“ vom Gerät | Absage-Frist hängt an der Geräteuhr | Server-Test mit fremder `TZ` |
+| 10 | Eingefrorener Text in falscher Zone (Chat, Mail) | Nachricht nennt andere Zeit als Kalender | Text-Test in mehreren Zonen |
+| 11 | Zonenwechsel des Nutzers | Wochenzeiten rücken still | Klicktest Zonenwechsel |
+| 12 | Falsche Geräteuhr entscheidet | Frist oder Start falsch | Server rechnet |
+| 13 | Anzeige 12/24 h, Datumsreihenfolge, Wochenanfang | „11:50 AM“ neben deutschem Text | Sichtprüfung je Sprache |
+| 14 | Reine Datumswerte umgerechnet | Geburtstag einen Tag früher | Test mit Gerätezone westlich von UTC |
+| 15 | Alte Zonennamen (Asia/Calcutta, Asia/Katmandu) | Vergleich zweier Namen schlägt fehl | Zonen nie per Name vergleichen |
+| 16 | Tests nur in einer Gerätezone | Alles grün, beim Nutzer falsch | Tests mit mehreren `TZ` |
+
+**Warum:** Zeitfehler sind still. Jeder sieht eine plausible Uhrzeit, nur nicht dieselbe. Bei Terminen kostet das
+Geld (verpasste Stunde, Erstattung) und Vertrauen. Ein zweiter Umrechner weicht nur in seltenen Fällen ab, genau dort,
+wo niemand testet. Deshalb eine Stelle, alle Fälle und ein Test, der sie findet.
 
 ---
 

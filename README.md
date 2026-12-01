@@ -74,6 +74,8 @@ bin/
   laptop-aufraeumen.ps1          Trockenlauf; mit -Loeschen [-Android] [-PythonStore] [-GitAltlast] [-Autostart] wird gelöscht
   new-project.sh                 richtet ein NEUES Projekt nach diesem Modell ein
   check-projects.sh              prüft, ob alle Projekte richtig angebunden sind
+  tz-check.mjs                   prüft den Zeitzonen-Baustein eines Projekts (WEB §34 Regel 6):
+                                 node bin/tz-check.mjs --modul <pfad>; --rot = Gegenprobe
   _wait.sh                       die Warte-Zeile am Ende jedes Skripts
                                  (`wait_for_key`) — Enter, ESC oder jede andere
                                  Taste schließt. Wird von allen dreien geladen,
