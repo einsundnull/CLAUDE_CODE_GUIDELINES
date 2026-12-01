@@ -294,7 +294,7 @@ function doppelFunde(index, cfg, betroffen) {
     const start = (t.v === 'import' && (toks[k + 1] || {}).v !== '(') || (t.v === 'export' && (toks[k + 1] || {}).v === '{') ;
     if (start && (!vor || [';', '}', ')'].includes(vor.v) || vor.l < t.l)) { while (k < toks.length && toks[k].v !== ';' && !(toks[k].t === 's' && toks[k - 1] && toks[k - 1].v === 'from')) k++; continue; }
     o.push(t); } return o; };
-  const seqs = []; for (const [datei, f] of index) { const tok = ohneImporte(f.tokens); seqs.push({ datei, n: norm(tok, 0, tok.length - 1).map(id), tok }); }
+  const seqs = []; for (const [datei, f] of index) { const tok = ohneImporte(f.tokens); const s = norm(tok, 0, tok.length - 1); seqs.push({ datei, n: s.map(id), s, tok }); }
   const erstes = new Map(); const paare = new Map();
   seqs.forEach((s, si) => {
     if (s.n.length < W) return; let h = 0; for (let k = 0; k < W; k++) h = (h * B + s.n[k]) % P;
@@ -308,7 +308,7 @@ function doppelFunde(index, cfg, betroffen) {
         if (len >= W && (betroffen(s.datei) || betroffen(o.datei)) && !spiegel([s.datei, o.datei])) {
           const a = `${o.datei}:${o.tok[hit[1]].l}-${o.tok[hit[1] + len - 1].l}`; const b2 = `${s.datei}:${s.tok[k].l}-${s.tok[k + len - 1].l}`;
           if (!d2Bereiche.has(`${o.datei}:${o.tok[hit[1]].l}`)) {
-            const key = `D3|${hash(s.n.slice(k, k + W).join(','))}|${[o.datei, s.datei].sort().join(',')}`;
+            const key = `D3|${hash(s.s.slice(k, k + W).join(' '))}|${[o.datei, s.datei].sort().join(',')}`;
             if (!paare.has(key)) paare.set(key, { regel: 'D3', datei: s.datei, zeile: s.tok[k].l, text: `${len} Token gleich: ${a} ↔ ${b2}`, was: 'kopierter Block — Baustein bilden', key });
           }
           const ziel = k + Math.max(1, len - W + 1);
@@ -370,7 +370,13 @@ function selbstprobe() {
   const lange = Array.from({ length: 12 }, (_, i) => `v${i} = q.call(v${i}, 'a', ${i});`).join(' ');
   const idx3 = new Map([['a.js', { tokens: lex(`foo(); ${lange}`).tokens }], ['b.js', { tokens: lex(`bar(); bar(); ${lange}`).tokens }]]);
   for (const v of idx3.values()) v.fns = funktionen(v.tokens);
-  if (!doppelFunde(idx3, { ...VORGABE, fenster: 40 }, () => true).some((x) => x.regel === 'D3')) { fehler++; console.log('  ROT Selbstprobe: D3 feuert nicht'); }
+  const d3 = doppelFunde(idx3, { ...VORGABE, fenster: 40 }, () => true).filter((x) => x.regel === 'D3');
+  if (!d3.length) { fehler++; console.log('  ROT Selbstprobe: D3 feuert nicht'); }
+  // Schlüssel stabil: ein neuer Name in einer anderen Datei darf den Baseline-Schlüssel nicht ändern
+  const idx4 = new Map([['0.js', { tokens: lex('z.ganzNeuerName(1); w.nochEinName;').tokens }], ...idx3]);
+  for (const v of idx4.values()) v.fns = funktionen(v.tokens);
+  const d4 = doppelFunde(idx4, { ...VORGABE, fenster: 40 }, () => true).filter((x) => x.regel === 'D3');
+  if (d3.length && d3.map((x) => x.key).join() !== d4.map((x) => x.key).join()) { fehler++; console.log('  ROT Selbstprobe: D3-Schlüssel ändert sich durch fremde Datei'); }
   return fehler;
 }
 
