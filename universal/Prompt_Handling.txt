@@ -206,6 +206,9 @@ berührt hat, untersucht auf:
   - Reste auf der Platte (seit 2026-11-11): Kopien, scratchpad-Dateien über 50 MB,
     alte Werkzeug-Versionen, Ausgaben ohne Obergrenze, Test-Profile
     (Regeln: AUFRAEUMEN_UNIVERSAL.md §A0)
+  - Zeit, Doppeltes, Rolle (seit 2026-12-01, WEB §35): code-wache --geaendert über die berührten Dateien;
+    neue Funde (Z1–Z7, D1–D3, R1–R3) sind Befunde und werden in derselben PD behoben (Quelle aus dem
+    Baustein-Register benutzen); Altfunde der berührten Dateien nennen, Baseline nur kleiner
   - Neue oder verschobene Felder (seit 2026-11-14, WEB §31): in welchem Dokument liegt das
     Feld, wer kann dieses Dokument lesen? Gilt auch, wenn die PD die Leseregel nicht berührt.
     Steht das Feld nicht in der Erlaubt-Liste der Sammlung: Befund HOCH.

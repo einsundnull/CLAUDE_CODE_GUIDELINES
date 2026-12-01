@@ -1,0 +1,472 @@
+#!/usr/bin/env node
+// code-wache.mjs — sucht nach jeder Code-Änderung die drei teuersten Fehlerarten: Zeit (Z), Doppeltes (D), Rolle (R).
+// Regel: WEB_GUIDELINES_UNIVERSAL.md §35. Entstanden aus myLangSite 2026-12-01
+//   (doc/Task_2026-12-01_Code-Wache-Zeit-Doppelt-Rolle.txt): in zwei Tagen sieben Anzeigen in der Gerätezone, ein
+//   fester Rückfall auf Berlin, vier Kopien „Profil → Zone“, sechs Umrechner, drei Rollen-Verwechslungen. Jede hatte
+//   dieselbe Wurzel: ein Wert oder eine Rolle wurde an einer zweiten Stelle neu bestimmt statt aus der einen Quelle.
+//
+// AUFRUF (im Projekt-Root oder mit --root):
+//   node <guidelines>/bin/code-wache.mjs --alle              alles prüfen, neue Funde zeigen (gegen Baseline)
+//   node <guidelines>/bin/code-wache.mjs --geaendert         nur Dateien, die git als geändert/neu kennt
+//   node <guidelines>/bin/code-wache.mjs --dateien a.js,b.js nur diese Dateien (D: Gruppen, die sie berühren)
+//   Optionen: --streng (Exit 1 bei neuen Funden) · --nur Z,D1 · --json · --alt (auch Baseline-Funde zeigen)
+//             --baseline-schreiben (Altbestand festhalten; nur beim Einführen oder wenn Funde BEHOBEN wurden)
+//             --rot (Selbstprobe: jede Regel muss an einem Beispiel feuern, an einem guten schweigen)
+//             --hook (Claude-Code-Hook PostToolUse: liest JSON von stdin, prüft die geänderte Datei, Exit 2 = Meldung)
+//
+// REGELN
+//   Z1 Intl.DateTimeFormat / toLocale…String ohne timeZone → Gerätezone statt Profil-Zone des Lesers
+//   Z2 getHours/getDay/getDate/… oder setHours/… (Ortszeit des Geräts) außerhalb der Zeit-Quelle
+//   Z3 toISOString().slice(0,10) / .split('T')[0] als Tagesdatum → UTC-Tag statt Tag in der Zone
+//   Z4 new Date(`${d}T${t}`) ohne Z/Versatz oder new Date(j, m, t …) → wird in der Gerätezone gelesen
+//   Z5 feste Zone als Text ('Europe/Berlin') → fester Rückfall auf eine Stadt
+//   Z6 eigene Umrechnung: formatToParts, getTimezoneOffset, timeZoneName, Versatz gerundet auf Stunden
+//   Z7 Datumsformat von Hand: replace(/-/g,'_') oder zurück
+//   D1 gleicher Funktionsname in mehreren Dateien (Modul-Ebene/export oder Fachwort im Namen)
+//   D2 gleicher Funktionskörper (Namen umbenannt) an mehreren Stellen
+//   D3 kopierter Block ab --fenster Token (Vorgabe 70) in zwei Dateien
+//   R1 feste Rolle als Rückfall/Vorgabe (|| 'teacher', role = 'auto' …)
+//   R2 Rolle direkt aus dem Speicher (localStorage.getItem('role')) statt aus der Rollen-Quelle
+//   R3 Sammlung aus der Rolle von Hand gewählt (? 'teachers' : 'students', `${role}s`)
+//   P* Projektmuster aus code-wache.json
+//
+// KONFIGURATION <root>/code-wache.json (fehlt sie: Vorgaben; der Hook schweigt dann ganz — Projekt muss zustimmen)
+//   { "quellen": ["js"], "endungen": [".js",".mjs"], "ohne": ["node_modules"],
+//     "quelleZeit": ["js/tz.js"], "quelleRolle": ["js/role.js"], "quelleDatum": ["js/date-format.js"],
+//     "zonenListen": ["js/zones.js"], "rollen": ["teacher","student"], "rollenSchluessel": ["role"],
+//     "sammlungen": ["teachers","students"], "fachwort": "time|date|zone|utc|tz|role|money|cent|euro|price|slot",
+//     "d1Ignorieren": ["init"], "d2MinToken": 30, "fenster": 70, "aus": ["Z2"],
+//     "spiegel": ["functions/shared/", "functions/", "js/"],   (gleicher Dateiname in diesen Ordnern = gewollter Spiegel, Kategorie S)
+//     "erlaubtJeRegel": { "Z3": ["functions/"] },            („/“ am Ende = ganzer Ordner, „*“ am Ende = Anfang des Pfads)
+//     "muster": [{ "id": "P1", "re": "…", "text": "…", "erlaubt": ["js/x.js"] }] }
+// AUSNAHMEN <root>/code-wache.allow.txt   je Zeile „REGEL | datei | ausschnitt-oder-*  # Grund“ (Grund Pflicht).
+//   Einträge ohne Treffer werden gemeldet (A9). BASELINE <root>/code-wache.baseline.json: Altbestand, nur NEUE
+//   Funde zählen (Ratsche). Die Baseline wird nur kleiner: wer einen Altfund behebt, schreibt sie neu.
+// GRENZEN (stehen auch im Bericht): Muster auf Quelltext ohne Kommentare, kein Datenfluss. Z1 prüft nur, ob im
+//   Aufruf „timeZone“ steht; ein Options-Objekt aus einer Variable gilt als ohne Zone. D2/D3 sind Type-2-Klone
+//   (Namen umbenannt), keine sinngleichen Umschreibungen. R4 (Werte-Rolle: UTC/Wanduhr, Cent/Euro) prüft die
+//   Namensregel §35 Nr. 4, nicht dieses Werkzeug.
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+
+// ─── Lexer: Kommentare entfernen, Token liefern ──────────────────────────────────────────────────────────────────
+const KEYWORDS = new Set(('break case catch class const continue debugger default delete do else export extends ' +
+  'finally for function if import in instanceof let new return super switch this throw try typeof var void while ' +
+  'with yield async await static get set of null undefined true false').split(' '));
+const REGEX_BEFORE = new Set(['return', 'typeof', 'case', 'do', 'else', 'in', 'of', 'new', 'delete', 'void', 'throw',
+  'yield', 'await', 'instanceof']);
+
+/** Rolle: Quelltext → { code (Kommentare durch Leerzeichen ersetzt, Zeilen bleiben), tokens [{t,v,l}] }. */
+export function lex(src) {
+  const out = src.split('');
+  const tokens = [];
+  let i = 0; let line = 1; let lastSig = ''; let lastWord = '';
+  const tplStack = []; // Brace-Tiefe je offenem `${`
+  let depth = 0;
+  const blank = (a, b) => { for (let k = a; k < b; k++) if (out[k] !== '\n') out[k] = ' '; };
+  const push = (t, v) => { tokens.push({ t, v, l: line }); lastSig = t === 'p' ? v : 'x'; lastWord = t === 'id' ? v : ''; };
+  const readTemplate = () => { // ab hinter `
+    const startLine = line; let raw = '`';
+    while (i < src.length) {
+      const c = src[i];
+      if (c === '\\') { raw += src.slice(i, i + 2); i += 2; continue; }
+      if (c === '\n') line++;
+      if (c === '`') { i++; raw += '`'; tokens.push({ t: 's', v: raw, l: startLine }); lastSig = 'x'; lastWord = ''; return; }
+      if (c === '$' && src[i + 1] === '{') { tokens.push({ t: 's', v: raw, l: startLine }); i += 2; tplStack.push(depth); depth++; push('p', '${'); return; }
+      raw += c; i++;
+    }
+  };
+  while (i < src.length) {
+    const c = src[i]; const n = src[i + 1];
+    if (c === '\n') { line++; i++; continue; }
+    if (c === ' ' || c === '\t' || c === '\r') { i++; continue; }
+    if (c === '/' && n === '/') { const e = src.indexOf('\n', i); const end = e < 0 ? src.length : e; blank(i, end); i = end; continue; }
+    if (c === '/' && n === '*') { const e = src.indexOf('*/', i + 2); const end = e < 0 ? src.length : e + 2; for (let k = i; k < end; k++) if (src[k] === '\n') line++; blank(i, end); i = end; continue; }
+    if (c === '"' || c === "'") {
+      let j = i + 1; while (j < src.length && src[j] !== c && src[j] !== '\n') { if (src[j] === '\\') j++; j++; }
+      push('s', src.slice(i, j + 1)); i = j + 1; continue;
+    }
+    if (c === '`') { i++; readTemplate(); continue; }
+    if (c === '/') {
+      const isRegex = lastSig === '' || (lastSig !== 'x' && !')]'.includes(lastSig) && lastSig !== '}') || REGEX_BEFORE.has(lastWord);
+      if (isRegex) {
+        let j = i + 1; let cls = false;
+        while (j < src.length && src[j] !== '\n') { const d = src[j]; if (d === '\\') { j += 2; continue; } if (d === '[') cls = true; else if (d === ']') cls = false; else if (d === '/' && !cls) break; j++; }
+        j++; while (/[a-z]/i.test(src[j] || '')) j++;
+        push('r', src.slice(i, j)); i = j; continue;
+      }
+    }
+    if (/[A-Za-z_$]/.test(c)) { let j = i + 1; while (/[\w$]/.test(src[j] || '')) j++; push('id', src.slice(i, j)); i = j; continue; }
+    if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(n || ''))) { let j = i + 1; while (/[\w.]/.test(src[j] || '')) j++; push('n', src.slice(i, j)); i = j; continue; }
+    if (c === '{') { depth++; push('p', '{'); i++; continue; }
+    if (c === '}') {
+      if (tplStack.length && tplStack[tplStack.length - 1] === depth - 1) { tplStack.pop(); depth--; push('p', '}'); i++; readTemplate(); continue; }
+      depth--; push('p', '}'); i++; continue;
+    }
+    const three = src.slice(i, i + 3); const two = src.slice(i, i + 2);
+    const op = ['===', '!==', '...', '**=', '>>>', '&&=', '||=', '??='].includes(three) ? three
+      : ['=>', '==', '!=', '<=', '>=', '&&', '||', '??', '?.', '++', '--', '+=', '-=', '*=', '/=', '**'].includes(two) ? two : c;
+    push('p', op); i += op.length;
+  }
+  return { code: out.join(''), tokens };
+}
+
+// ─── Konfiguration ───────────────────────────────────────────────────────────────────────────────────────────────
+const VORGABE = {
+  quellen: ['.'], endungen: ['.js', '.mjs', '.cjs'], ohne: ['node_modules', '.git', 'vendor', 'dist', 'build', 'coverage'],
+  quelleZeit: [], quelleRolle: [], quelleDatum: [], zonenListen: [], rollen: ['teacher', 'student'],
+  rollenSchluessel: ['role', 'userRole', 'activeRole', 'currentRole'], sammlungen: [],
+  fachwort: 'time|date|zone|utc|tz|role|money|cent|euro|price|slot|currency|amount',
+  d1Ignorieren: ['constructor', 'init', 'initialize', 'render', 'destroy', 'cleanup', 'show', 'hide', 'open', 'close',
+    'toggle', 'update', 'refresh', 'load', 'reset', 'setup', 'handleClick', 'onClick', 'escapeHtml', 't'],
+  d2MinToken: 30, fenster: 70, aus: [], muster: [],
+};
+function ladeKonfig(root) {
+  const f = path.join(root, 'code-wache.json');
+  const eigen = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
+  const cfg = { ...VORGABE, ...(eigen || {}) };
+  cfg.d1Ignorieren = [...new Set([...VORGABE.d1Ignorieren, ...((eigen && eigen.d1Ignorieren) || [])])];
+  cfg.vorhanden = !!eigen;
+  return cfg;
+}
+
+function dateienIn(root, cfg) {
+  const liste = [];
+  const walk = (abs) => {
+    for (const f of readdirSync(abs)) {
+      if (cfg.ohne.includes(f) || f.startsWith('.')) continue;
+      const p = path.join(abs, f); const st = statSync(p);
+      if (st.isDirectory()) walk(p);
+      else if (cfg.endungen.some((e) => f.endsWith(e)) && !f.endsWith('.min.js')) liste.push(rel(root, p));
+    }
+  };
+  for (const q of cfg.quellen) { const abs = path.join(root, q); if (existsSync(abs)) statSync(abs).isDirectory() ? walk(abs) : liste.push(rel(root, abs)); }
+  return [...new Set(liste)].sort();
+}
+const rel = (root, p) => path.relative(root, p).replace(/\\/g, '/');
+const imScope = (root, cfg, relPath) => cfg.quellen.some((q) => q === '.' || relPath === q || relPath.startsWith(q.replace(/\/$/, '') + '/'))
+  && cfg.endungen.some((e) => relPath.endsWith(e)) && !relPath.split('/').some((s) => cfg.ohne.includes(s));
+
+// ─── Musterregeln Z / R / P (zeilenweise auf Code ohne Kommentare) ──────────────────────────────────────────────
+/** Rolle: Text von Position p (auf „(“) bis zur passenden „)“. */
+function argsAb(code, p) {
+  let d = 0; for (let k = p; k < code.length && k < p + 2000; k++) { if (code[k] === '(') d++; else if (code[k] === ')') { d--; if (d === 0) return code.slice(p + 1, k); } }
+  return code.slice(p + 1, p + 400);
+}
+const zeileVon = (code, idx) => { let n = 1; for (let k = 0; k < idx; k++) if (code.charCodeAt(k) === 10) n++; return n; };
+
+function musterRegeln(cfg) {
+  const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rollen = cfg.rollen.map(esc).join('|');
+  const schl = cfg.rollenSchluessel.map(esc).join('|');
+  const samml = cfg.sammlungen.length ? cfg.sammlungen.map(esc).join('|') : null;
+  const regeln = [
+    { id: 'Z1', quelle: cfg.quelleZeit, text: 'Datum/Zeit ohne timeZone formatiert (Gerätezone statt Profil-Zone)',
+      re: /new\s+Intl\.DateTimeFormat\s*\(|\.toLocale(?:Date|Time)?String\s*\(/g,
+      pruef: (code, m) => { const a = argsAb(code, m.index + m[0].length - 1); if (/\btimeZone\b/.test(a)) return false;
+        const opt = /,\s*([A-Za-z_$][\w$]*)\s*$/.exec(a);   // Optionen als Variable: deren Definition davor ansehen
+        if (opt && new RegExp(`\\b${opt[1]}\\s*=\\s*\\{[^}]*\\btimeZone\\b`).test(code.slice(Math.max(0, m.index - 1500), m.index))) return false;
+        if (m[0].includes('Intl') && !/,/.test(a) && !/^\s*\)\s*\.\s*format/.test(code.slice(m.index + m[0].length + a.length))) return false; // nur Prüfung der Sprache
+        if (m[0].includes('toLocaleString')) { const vor = code.slice(Math.max(0, m.index - 60), m.index); return /(date|time|Date|Time|\bts|At|\bd)\s*\)?\s*$/.test(vor) || /hour|minute|day|month|year|weekday/.test(a); }
+        return true; } },
+    { id: 'Z2', quelle: cfg.quelleZeit, text: 'Ortszeit des Geräts (get/set ohne UTC)',
+      re: /\.(?:get|set)(?:Hours|Minutes|Day|Date|Month|FullYear)\s*\(/g },
+    { id: 'Z3', quelle: cfg.quelleZeit.concat(cfg.quelleDatum), text: '„heute“ als UTC-Tag (toISOString abgeschnitten) statt Tag in der Profil-Zone',
+      re: /(?:new\s+Date\s*\(\s*(?:Date\.now\s*\(\s*\))?\s*\)|\b(?:now|today|heute|jetzt)\w*)\s*\.toISOString\s*\(\s*\)\s*(?:\.(?:slice|substring|substr)\s*\(\s*0\s*,\s*10\s*\)|\.split\s*\(\s*['"`]T['"`]\s*\))/g },
+    { id: 'Z4', quelle: cfg.quelleZeit, text: 'new Date aus Datum+Uhrzeit ohne Zone (wird in Gerätezone gelesen)',
+      re: /new\s+Date\s*\(/g,
+      pruef: (code, m) => { const a = argsAb(code, m.index + m[0].length - 1);
+        if (/T\$\{|['"`][^'"`]*\dT|['"`]T['"`]|T['"`]\s*\+|\+\s*['"`]T/.test(a)) return !/Z['"`]|[+-]\d\d:?\d\d['"`]|Z\s*\$|['"`]Z/.test(a);
+        let d = 0; let kommas = 0; for (const ch of a) { if ('([{'.includes(ch)) d++; else if (')]}'.includes(ch)) d--; else if (ch === ',' && d === 0) kommas++; }
+        return kommas >= 2; } },
+    { id: 'Z5', quelle: cfg.quelleZeit.concat(cfg.zonenListen), text: 'feste Zone als Text (Rückfall auf eine Stadt?)',
+      re: /['"`](?:Europe|America|Asia|Africa|Australia|Pacific|Atlantic|Indian|Antarctica)\/[A-Za-z_+-]+['"`]/g },
+    { id: 'Z6', quelle: cfg.quelleZeit, text: 'eigene Zeitzonen-Rechnung (gehört in die Zeit-Quelle)',
+      re: /\.formatToParts\s*\(|\.getTimezoneOffset\s*\(|\btimeZoneName\s*:|Math\.(?:round|floor|trunc)\s*\([^)]*(?:3600000|36e5|3\.6e6|60\s*\*\s*60\s*\*\s*1000)/g },
+    { id: 'Z7', quelle: cfg.quelleDatum, text: 'Datumsformat von Hand (- ↔ _)',
+      re: /\.replace(?:All)?\s*\(\s*(?:\/-\/g|['"]-['"])\s*,\s*['"]_['"]|\.replace(?:All)?\s*\(\s*(?:\/_\/g|['"]_['"])\s*,\s*['"]-['"]/g },
+    { id: 'R1', quelle: cfg.quelleRolle, text: 'feste Rolle als Rückfall/Vorgabe',
+      re: new RegExp(`(?:\\|\\||\\?\\?)\\s*['"\`](?:${rollen})['"\`]|\\brole\\w*\\s*(?:=|:|===?|!==?)\\s*['"\`]auto['"\`]|\\brole\\w*\\s*=\\s*['"\`](?:${rollen})['"\`]\\s*[,)]`, 'gi') },
+    { id: 'R2', quelle: cfg.quelleRolle, text: 'Rolle direkt aus dem Speicher statt aus der Rollen-Quelle',
+      re: new RegExp(`(?:local|session)Storage\\.getItem\\s*\\(\\s*['"\`](?:${schl})['"\`]`, 'g') },
+  ];
+  if (samml) regeln.push({ id: 'R3', quelle: cfg.quelleRolle, text: 'Sammlung aus der Rolle von Hand gewählt',
+    re: new RegExp(`\\?\\s*['"\`](?:${samml})['"\`]\\s*:\\s*['"\`](?:${samml})['"\`]|\\$\\{\\s*\\w*role\\w*\\s*\\}s\\b`, 'gi') });
+  for (const p of cfg.muster) regeln.push({ id: p.id, quelle: p.erlaubt || [], text: p.text, re: new RegExp(p.re, p.flags || 'g') });
+  for (const r of regeln) r.quelle = r.quelle.concat((cfg.erlaubtJeRegel || {})[r.id] || []);
+  return regeln.filter((r) => !cfg.aus.includes(r.id));
+}
+
+const passt = (liste, datei) => liste.some((q) => q === datei || (q.endsWith('/') && datei.startsWith(q)) || (q.endsWith('*') && datei.startsWith(q.slice(0, -1))));
+function musterFunde(datei, code, srcZeilen, regeln) {
+  const funde = [];
+  for (const r of regeln) {
+    if (passt(r.quelle, datei)) continue;
+    r.re.lastIndex = 0; let m;
+    while ((m = r.re.exec(code))) {
+      if (r.pruef && !r.pruef(code, m)) continue;
+      const z = zeileVon(code, m.index);
+      const text = (srcZeilen[z - 1] || '').trim().slice(0, 140);
+      funde.push({ regel: r.id, datei, zeile: z, text, was: r.text, key: `${r.id}|${datei}|${text.replace(/\s+/g, ' ')}` });
+    }
+  }
+  return funde;
+}
+
+// ─── Doppeltes: D1 Namen, D2 Körper, D3 Blöcke ──────────────────────────────────────────────────────────────────
+const NICHT_NAME = new Set(['if', 'for', 'while', 'switch', 'catch', 'function', 'return', 'with', 'super', 'import']);
+/** Rolle: Funktionen einer Datei aus Token: [{name, line, top, body:[start,end]}]. */
+function funktionen(tokens) {
+  const res = []; let depth = 0;
+  const matchClose = (k, open, close) => { let d = 0; for (let j = k; j < tokens.length; j++) { if (tokens[j].v === open) d++; else if (tokens[j].v === close) { d--; if (d === 0) return j; } } return -1; };
+  for (let k = 0; k < tokens.length; k++) {
+    const t = tokens[k];
+    if (t.v === '{' || t.v === '${') { depth++; continue; } if (t.v === '}') { depth--; continue; }
+    if (t.t !== 'id' || KEYWORDS.has(t.v) && t.v !== 'get' && t.v !== 'set') continue;
+    let name = null; let paren = -1; let arrow = false;
+    const prev = tokens[k - 1] || {}; const nx = tokens[k + 1] || {};
+    if (prev.v === 'function' && nx.v === '(') { name = t.v; paren = k + 1; }
+    else if ((nx.v === '=' || nx.v === ':') && tokens[k + 2]) {
+      let j = k + 2; if (tokens[j].v === 'async') j++;
+      if (tokens[j].v === 'function') { j++; if (tokens[j] && tokens[j].t === 'id') j++; if (tokens[j] && tokens[j].v === '(') { name = t.v; paren = j; } }
+      else if (tokens[j].v === '(') { const c = matchClose(j, '(', ')'); if (c > 0 && tokens[c + 1] && tokens[c + 1].v === '=>') { name = t.v; paren = j; arrow = true; } }
+      else if (tokens[j].t === 'id' && tokens[j + 1] && tokens[j + 1].v === '=>') { name = t.v; arrow = true; paren = -2; }
+    } else if (nx.v === '(' && !NICHT_NAME.has(t.v) && ['{', '}', ';', ','].concat(['static', 'async', 'get', 'set']).includes(prev.v) && prev.v !== undefined) {
+      const c = matchClose(k + 1, '(', ')'); if (c > 0 && tokens[c + 1] && tokens[c + 1].v === '{') { name = t.v; paren = k + 1; }
+    }
+    if (!name) continue;
+    let b;
+    if (paren === -2) b = k + 4; else { const c = matchClose(paren, '(', ')'); if (c < 0) continue; b = arrow ? c + 2 : c + 1; }
+    if (!tokens[b] || tokens[b].v !== '{') continue;
+    const e = matchClose(b, '{', '}'); if (e < 0) continue;
+    const vor = tokens.slice(Math.max(0, k - 3), k).map((x) => x.v);
+    let weiter = false; for (let j = b; j < e; j++) if (tokens[j].v === name && tokens[j - 1].v === '.' && tokens[j + 1] && tokens[j + 1].v === '(') { weiter = true; break; }
+    res.push({ name, line: t.l, top: depth === 0 || vor.includes('export'), body: [b, e], weiter: weiter && e - b < 40 });
+  }
+  return res;
+}
+/** Rolle: Token → Klon-Form (Namen und Werte umbenannt, Eigenschaften nach „.“ bleiben). */
+const norm = (tokens, a, b) => { const o = []; for (let k = a; k <= b; k++) { const t = tokens[k]; o.push(t.t === 'id' ? (KEYWORDS.has(t.v) || (tokens[k - 1] && tokens[k - 1].v === '.') ? t.v : 'I') : t.t === 'n' ? 'N' : t.t === 's' || t.t === 'r' ? 'S' : t.v); } return o; };
+
+function doppelFunde(index, cfg, betroffen) {
+  const funde = [];
+  // S: Browser-Spiegel einer Server-Datei (gleicher Dateiname unter den Ordnern aus cfg.spiegel), ein Test vergleicht beide
+  const basis = (d) => { for (const pre of (cfg.spiegel || []).slice().sort((a, b) => b.length - a.length)) if (d.startsWith(pre)) return d.slice(pre.length).replace(/\.(mjs|cjs|js)$/, ''); return null; };
+  const spiegel = (liste) => { const b = [...new Set(liste)].map(basis); return b.every((x) => x !== null && x === b[0]); };
+  const fach = new RegExp(cfg.fachwort, 'i');
+  // D1
+  const namen = new Map();
+  for (const [datei, f] of index) for (const fn of f.fns) {
+    if (cfg.d1Ignorieren.includes(fn.name) || fn.name.length < 4 || fn.weiter) continue; // dünne Weiterleitung an die Quelle = gewollt
+    if (!fn.top && !fach.test(fn.name)) continue;
+    if (!namen.has(fn.name)) namen.set(fn.name, []);
+    namen.get(fn.name).push({ datei, line: fn.line });
+  }
+  for (const [name, orte] of namen) {
+    const dateien = [...new Set(orte.map((o) => o.datei))];
+    if (dateien.length < 2 || !dateien.some((d) => betroffen(d)) || spiegel(dateien)) continue;
+    const o = orte[0];
+    funde.push({ regel: 'D1', datei: o.datei, zeile: o.line, text: `${name}() in ${dateien.length} Dateien: ${orte.map((x) => `${x.datei}:${x.line}`).join(', ')}`,
+      was: 'gleicher Funktionsname in mehreren Dateien — eine Quelle?', key: `D1|${name}|${dateien.sort().join(',')}` });
+  }
+  // D2
+  const koerper = new Map();
+  for (const [datei, f] of index) for (const fn of f.fns) {
+    const n = norm(f.tokens, fn.body[0], fn.body[1]); if (n.length < cfg.d2MinToken) continue;
+    const h = n.join(' '); if (!koerper.has(h)) koerper.set(h, []);
+    koerper.get(h).push({ datei, line: fn.line, name: fn.name, len: n.length });
+  }
+  const d2Bereiche = new Set();
+  for (const [h, orte] of koerper) {
+    if (orte.length < 2 || !orte.some((o) => betroffen(o.datei)) || spiegel(orte.map((o) => o.datei))) continue;
+    for (const o of orte) d2Bereiche.add(`${o.datei}:${o.line}`);
+    const o = orte[0];
+    funde.push({ regel: 'D2', datei: o.datei, zeile: o.line, text: `${orte.length}× gleicher Körper (${o.len} Token): ${orte.map((x) => `${x.name}@${x.datei}:${x.line}`).join(', ')}`,
+      was: 'gleicher Funktionskörper an mehreren Stellen — in eine Quelle ziehen', key: `D2|${hash(h)}|${[...new Set(orte.map((x) => x.datei))].sort().join(',')}` });
+  }
+  // D3 (Rabin-Karp über Klon-Form, nur zwischen verschiedenen Dateien)
+  const W = cfg.fenster; const P = 1000000007; const B = 257; let powW = 1; for (let k = 1; k < W; k++) powW = (powW * B) % P;
+  const tokId = new Map(); const id = (s) => { let v = tokId.get(s); if (v === undefined) { v = tokId.size + 1; tokId.set(s, v); } return v; };
+  // Import-/Export-Listen und require-Zeilen zählen nicht (sie sehen nach dem Umbenennen alle gleich aus)
+  const ohneImporte = (toks) => { const o = []; for (let k = 0; k < toks.length; k++) {
+    const t = toks[k]; const vor = toks[k - 1];
+    const start = (t.v === 'import' && (toks[k + 1] || {}).v !== '(') || (t.v === 'export' && (toks[k + 1] || {}).v === '{') ;
+    if (start && (!vor || [';', '}', ')'].includes(vor.v) || vor.l < t.l)) { while (k < toks.length && toks[k].v !== ';' && !(toks[k].t === 's' && toks[k - 1] && toks[k - 1].v === 'from')) k++; continue; }
+    o.push(t); } return o; };
+  const seqs = []; for (const [datei, f] of index) { const tok = ohneImporte(f.tokens); seqs.push({ datei, n: norm(tok, 0, tok.length - 1).map(id), tok }); }
+  const erstes = new Map(); const paare = new Map();
+  seqs.forEach((s, si) => {
+    if (s.n.length < W) return; let h = 0; for (let k = 0; k < W; k++) h = (h * B + s.n[k]) % P;
+    let k = 0;
+    while (k + W <= s.n.length) {
+      const hit = erstes.get(h);
+      if (hit === undefined) erstes.set(h, [si, k]);
+      else if (hit[0] !== si) {
+        const o = seqs[hit[0]]; let len = 0;
+        while (k + len < s.n.length && hit[1] + len < o.n.length && s.n[k + len] === o.n[hit[1] + len]) len++;
+        if (len >= W && (betroffen(s.datei) || betroffen(o.datei)) && !spiegel([s.datei, o.datei])) {
+          const a = `${o.datei}:${o.tok[hit[1]].l}-${o.tok[hit[1] + len - 1].l}`; const b2 = `${s.datei}:${s.tok[k].l}-${s.tok[k + len - 1].l}`;
+          if (!d2Bereiche.has(`${o.datei}:${o.tok[hit[1]].l}`)) {
+            const key = `D3|${hash(s.n.slice(k, k + W).join(','))}|${[o.datei, s.datei].sort().join(',')}`;
+            if (!paare.has(key)) paare.set(key, { regel: 'D3', datei: s.datei, zeile: s.tok[k].l, text: `${len} Token gleich: ${a} ↔ ${b2}`, was: 'kopierter Block — Baustein bilden', key });
+          }
+          const ziel = k + Math.max(1, len - W + 1);
+          while (k < ziel) { if (k + W < s.n.length) h = ((h - s.n[k] * powW % P + P) * B + s.n[k + W]) % P; k++; }
+          continue;
+        }
+      }
+      if (k + W < s.n.length) h = ((h - s.n[k] * powW % P + P) * B + s.n[k + W]) % P;
+      k++;
+    }
+  });
+  funde.push(...paare.values());
+  return funde;
+}
+function hash(s) { let h = 2166136261; for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+
+// ─── Ausnahmen, Baseline ─────────────────────────────────────────────────────────────────────────────────────────
+function ladeAusnahmen(root) {
+  const f = path.join(root, 'code-wache.allow.txt'); if (!existsSync(f)) return [];
+  return readFileSync(f, 'utf8').split(/\r?\n/).map((z, i) => ({ z, i: i + 1 })).filter(({ z }) => z.trim() && !z.trim().startsWith('#')).map(({ z, i }) => {
+    const [teil, grund] = z.split(/\s{2,}#\s*/); const [regel, datei, aus] = teil.split('|').map((s) => (s || '').trim());
+    return { regel, datei, aus, grund: (grund || '').trim(), zeile: i, treffer: 0 };
+  });
+}
+const erlaubt = (fund, ausn) => ausn.find((a) => (a.regel === fund.regel || a.regel === '*') && (a.datei === fund.datei || a.datei === '*' || fund.key.includes(a.datei))
+  && (a.aus === '*' || fund.text.includes(a.aus) || fund.key.includes(a.aus)));
+
+// ─── Selbstprobe (PRÜFSTAND §S1: eine Regel, die nie feuert, prüft nichts) ──────────────────────────────────────
+const PROBE_SCHLECHT = {
+  Z1: "const s = new Intl.DateTimeFormat('de', { hour: '2-digit' }).format(d);",
+  Z2: 'const h = start.getHours();',
+  Z3: 'const heute = new Date().toISOString().slice(0, 10);',
+  Z4: 'const t = new Date(`${datum}T${zeit}`);',
+  Z5: "const tz = profil.timezone || 'Europe/Berlin';",
+  Z6: 'const off = new Date().getTimezoneOffset();',
+  Z7: "const id = datum.replace(/-/g, '_');",
+  R1: "const rolle = localRole || 'teacher';",
+  R2: "const r = localStorage.getItem('role');",
+  R3: "const col = role === 'teacher' ? 'teachers' : 'students';",
+};
+const PROBE_GUT = [
+  "const s = new Intl.DateTimeFormat('de', { hour: '2-digit', timeZone: tz }).format(d);",
+  'const h = start.getUTCHours();', "const n = (1234.5).toLocaleString('de');",
+  'const t = new Date(`${datum}T${zeit}Z`);', 'const t2 = new Date(Date.UTC(j, m, d));',
+  "// const tz = 'Europe/Berlin';", "const s2 = 'kein Europe/Berlin hier' ;".replace("'kein Europe/Berlin hier'", "'x'"),
+];
+function selbstprobe() {
+  const cfg = { ...VORGABE, sammlungen: ['teachers', 'students'] }; const regeln = musterRegeln(cfg); let fehler = 0;
+  for (const [id, src] of Object.entries(PROBE_SCHLECHT)) {
+    const { code } = lex(src); const f = musterFunde('probe.js', code, src.split('\n'), regeln).filter((x) => x.regel === id);
+    if (!f.length) { fehler++; console.log(`  ROT Selbstprobe: ${id} feuert nicht an: ${src}`); }
+  }
+  for (const src of PROBE_GUT) { const { code } = lex(src); const f = musterFunde('probe.js', code, src.split('\n'), regeln); if (f.length) { fehler++; console.log(`  ROT Selbstprobe: falscher Fund ${f[0].regel} an: ${src}`); } }
+  const dup = 'export function fmtZone(a){ const x = a + 1; if (x > 2) { return x * 3 + a.foo(1, 2); } return a.bar(x, x, x) + 7; }\n';
+  const idx = new Map([['a.js', { tokens: lex(dup).tokens }], ['b.js', { tokens: lex(dup.replace('fmtZone', 'fmtZone').replace(/\bx\b/g, 'y')).tokens }]]);
+  for (const v of idx.values()) v.fns = funktionen(v.tokens);
+  const d = doppelFunde(idx, { ...VORGABE, d2MinToken: 10, fenster: 20 }, () => true);
+  for (const id of ['D1', 'D2']) if (!d.some((x) => x.regel === id)) { fehler++; console.log(`  ROT Selbstprobe: ${id} feuert nicht`); }
+  const lange = Array.from({ length: 12 }, (_, i) => `v${i} = q.call(v${i}, 'a', ${i});`).join(' ');
+  const idx3 = new Map([['a.js', { tokens: lex(`foo(); ${lange}`).tokens }], ['b.js', { tokens: lex(`bar(); bar(); ${lange}`).tokens }]]);
+  for (const v of idx3.values()) v.fns = funktionen(v.tokens);
+  if (!doppelFunde(idx3, { ...VORGABE, fenster: 40 }, () => true).some((x) => x.regel === 'D3')) { fehler++; console.log('  ROT Selbstprobe: D3 feuert nicht'); }
+  return fehler;
+}
+
+// ─── Lauf ────────────────────────────────────────────────────────────────────────────────────────────────────────
+export function pruefe(root, { nurDateien = null, nur = null } = {}) {
+  const cfg = ladeKonfig(root);
+  const dateien = dateienIn(root, cfg);
+  const index = new Map(); const funde = [];
+  const regeln = musterRegeln(cfg).filter((r) => !nur || nur.some((n) => r.id.startsWith(n)));
+  const betroffen = (d) => !nurDateien || nurDateien.has(d);
+  for (const d of dateien) {
+    const src = readFileSync(path.join(root, d), 'utf8');
+    const { code, tokens } = lex(src);
+    index.set(d, { tokens, fns: funktionen(tokens) });
+    if (betroffen(d)) funde.push(...musterFunde(d, code, src.split('\n'), regeln));
+  }
+  if (!nur || nur.some((n) => n.startsWith('D'))) funde.push(...doppelFunde(index, cfg, betroffen).filter((f) => !nur || nur.some((n) => f.regel.startsWith(n))));
+  return { cfg, dateien, funde };
+}
+
+function bewerte(root, funde, { alt }) {
+  const ausn = ladeAusnahmen(root);
+  const bf = path.join(root, 'code-wache.baseline.json');
+  const base = existsSync(bf) ? JSON.parse(readFileSync(bf, 'utf8')).funde || {} : {};
+  const zaehler = {}; const neu = []; const altListe = []; const erlaubtListe = [];
+  for (const f of funde) {
+    const a = erlaubt(f, ausn); if (a) { a.treffer++; erlaubtListe.push(f); continue; }
+    zaehler[f.key] = (zaehler[f.key] || 0) + 1;
+    (zaehler[f.key] <= (base[f.key] || 0) ? altListe : neu).push(f);
+  }
+  return { ausn, neu, altListe, erlaubtListe, base, bf, alt };
+}
+
+function main() {
+  const args = process.argv.slice(2);
+  const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+  const has = (n) => args.includes(n);
+  if (has('--rot')) { const f = selbstprobe(); console.log(f ? `Selbstprobe ROT: ${f}` : 'Selbstprobe grün: jede Regel feuert, gute Beispiele schweigen.'); process.exit(f ? 1 : 0); }
+  if (has('--hook')) return hook();
+  const root = path.resolve(opt('--root') || process.cwd());
+  const nur = opt('--nur') ? opt('--nur').split(',') : null;
+  let nurDateien = null;
+  if (has('--geaendert')) nurDateien = new Set(geaendert(root));
+  if (opt('--dateien')) nurDateien = new Set(opt('--dateien').split(',').map((d) => d.replace(/\\/g, '/')));
+  if (!has('--alle') && !nurDateien) { console.log('Umfang fehlt: --alle, --geaendert oder --dateien a,b'); process.exit(2); }
+  const t0 = Date.now();
+  const probe = selbstprobe(); if (probe) { console.log('Abbruch: Selbstprobe rot.'); process.exit(1); }
+  const { dateien, funde } = pruefe(root, { nurDateien, nur });
+  const ev = bewerte(root, funde, { alt: has('--alt') });
+  if (has('--baseline-schreiben')) {
+    if (nurDateien || nur) { console.log('--baseline-schreiben nur zusammen mit --alle und ohne --nur.'); process.exit(2); }
+    const out = {}; for (const f of [...ev.neu, ...ev.altListe]) out[f.key] = (out[f.key] || 0) + 1;
+    const vorher = Object.values(ev.base).reduce((a, b) => a + b, 0); const jetzt = Object.values(out).reduce((a, b) => a + b, 0);
+    writeFileSync(ev.bf, JSON.stringify({ hinweis: 'Altbestand der code-wache (WEB §35). Nur kleiner werden lassen.', stand: new Date().toISOString().slice(0, 10), funde: out }, null, 1) + '\n');
+    console.log(`Baseline geschrieben: ${jetzt} Funde (vorher ${vorher}). ${jetzt > vorher && vorher ? 'ACHTUNG: größer geworden — neue Funde gehören behoben oder mit Grund in die Ausnahmen.' : ''}`);
+    return;
+  }
+  const leer = ev.ausn.filter((a) => !a.treffer && !nur && !nurDateien);
+  const ohneGrund = ev.ausn.filter((a) => !a.grund);
+  if (has('--json')) { console.log(JSON.stringify({ neu: ev.neu, alt: ev.altListe.length, erlaubt: ev.erlaubtListe.length, leereAusnahmen: leer, ohneGrund }, null, 1)); }
+  else {
+    const zeig = (liste, titel) => { if (!liste.length) return; console.log(`\n${titel} (${liste.length})`); const g = {}; for (const f of liste) (g[f.regel] ||= []).push(f);
+      for (const r of Object.keys(g).sort()) { console.log(`  ${r} — ${g[r][0].was}`); for (const f of g[r]) console.log(`    ${f.datei}:${f.zeile}  ${f.text}`); } };
+    zeig(ev.neu, 'NEUE FUNDE — beheben oder mit Grund in code-wache.allow.txt');
+    if (has('--alt')) zeig(ev.altListe, 'ALTBESTAND (Baseline)');
+    for (const a of leer) console.log(`  A9 Ausnahme ohne Treffer: code-wache.allow.txt:${a.zeile}  ${a.regel} | ${a.datei} | ${a.aus}`);
+    for (const a of ohneGrund) console.log(`  A8 Ausnahme ohne Grund: code-wache.allow.txt:${a.zeile}`);
+    console.log(`\ncode-wache: ${dateien.length} Dateien, ${nurDateien ? nurDateien.size + ' geprüft' : 'alle geprüft'}, neu ${ev.neu.length}, Altbestand ${ev.altListe.length}, erlaubt ${ev.erlaubtListe.length} (${Date.now() - t0} ms).`);
+    console.log('Grenzen: Muster ohne Datenfluss; Z1 nur „timeZone im Aufruf“; D = Klone mit umbenannten Namen; R4 Werte-Rolle = Namensregel §35.');
+  }
+  if (has('--streng') && (ev.neu.length || leer.length || ohneGrund.length)) process.exit(1);
+}
+
+function geaendert(root) {
+  const git = (a) => { try { return execFileSync('git', ['-C', root, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split(/\r?\n/).filter(Boolean); } catch { return []; } };
+  return [...new Set([...git(['diff', '--name-only', 'HEAD']), ...git(['ls-files', '-o', '--exclude-standard'])])].map((d) => d.replace(/\\/g, '/'));
+}
+
+/** Rolle: Claude-Code-Hook (PostToolUse auf Edit|Write|MultiEdit). Meldet neue Funde der geänderten Datei an Claude. */
+function hook() {
+  let inp = ''; try { inp = readFileSync(0, 'utf8'); } catch { return; }
+  let fp; try { const j = JSON.parse(inp); fp = j.tool_input && (j.tool_input.file_path || j.tool_input.notebook_path); } catch { return; }
+  if (!fp) return;
+  let dir = path.dirname(path.resolve(fp)); let root = null;
+  for (let k = 0; k < 12; k++) { if (existsSync(path.join(dir, 'code-wache.json'))) { root = dir; break; } const up = path.dirname(dir); if (up === dir) break; dir = up; }
+  if (!root) return; // Projekt hat nicht zugestimmt
+  const d = rel(root, path.resolve(fp)); const cfg = ladeKonfig(root);
+  if (!imScope(root, cfg, d)) return;
+  try {
+    const { funde } = pruefe(root, { nurDateien: new Set([d]) });
+    const ev = bewerte(root, funde, {});
+    if (!ev.neu.length) return;
+    const z = ev.neu.slice(0, 12).map((f) => `  ${f.regel} ${f.datei}:${f.zeile} — ${f.was}\n      ${f.text}`).join('\n');
+    process.stderr.write(`code-wache (WEB §35): ${ev.neu.length} neue(r) Fund(e) in ${d}. Jetzt beheben (Quelle aus dem Baustein-Register benutzen) oder mit Grund in code-wache.allow.txt:\n${z}\n`);
+    process.exit(2);
+  } catch (e) { process.stderr.write(`code-wache: Fehler im Hook (${e.message}) — Prüfung übersprungen.\n`); }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1'))) main();

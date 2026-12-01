@@ -76,6 +76,8 @@ bin/
   check-projects.sh              prüft, ob alle Projekte richtig angebunden sind
   tz-check.mjs                   prüft den Zeitzonen-Baustein eines Projekts (WEB §34 Regel 6):
                                  node bin/tz-check.mjs --modul <pfad>; --rot = Gegenprobe
+  code-wache.mjs                 sucht Zeit-, Doppel- und Rollenfehler (WEB §35): --alle | --geaendert,
+                                 --streng, --rot = Selbstprobe; --hook = nach jedem Edit/Write (hook-eintragen.mjs)
   _wait.sh                       die Warte-Zeile am Ende jedes Skripts
                                  (`wait_for_key`) — Enter, ESC oder jede andere
                                  Taste schließt. Wird von allen dreien geladen,

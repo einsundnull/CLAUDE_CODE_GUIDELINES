@@ -1,7 +1,7 @@
 # WEB_GUIDELINES_UNIVERSAL — verbindliche Standards für ALLE Web-Projekte
 
 > **QUELLE:** `CLAUDE_CODE_GUIDELINES/universal/WEB_GUIDELINES_UNIVERSAL.md` (DIES IST DIE QUELLE)
-> **STAND:** 2026-12-01 (§34 NEU: Zeitzonen — eine Umrechnung, Anzeige in Profil-Zone, kein fester Rückfall, Prüfliste 16 Fehlerquellen, bin/tz-check.mjs); davor 2026-11-28 (§33 NEU: toter Code — Werkzeug, Kategorien T1–T10, nach dem Löschen erneut suchen, Wache); davor 2026-11-15 (§32 NEU: Speichern im Hintergrund, Löschen fragt, Medien vorladen, nie still kappen); davor 2026-11-11 (§30 NEU: was andere ändern können, erscheint live); davor 2026-11-06 (§10 Lesefolge in der CLAUDE.md statt Startblock, §14 Findbares entfällt, §16 Wortlaut in KERN.md); 2026-11-06 (Regeln aus der Fehler-Auswertung WingsOfFury: §0, §1, §5, §6, §8, §13, §15, §21; Anhang berichtigt); davor 2026-10-30 (§13 + §14: Verweis auf PERFORMANCE_UNIVERSAL.md, Leistungs-Zeilen im Steckbrief); davor 2026-10-29 (§29 NEU: Dialoge sind app-spezifisch, nie generisch); davor 2026-10-28 (§21 Regel 7 NEU: jedes Mockup ist über den Project Hub erreichbar); davor 2026-10-24 (§28 NEU: Auth Guard — Seiten mit Anmeldepflicht sind ohne Anmeldung gesperrt); davor 2026-10-23 (§27 NEU: kein Layout Shift — Layout springt nicht durch kleine Änderungen); davor 2026-10-14 (Memo: Wertschätzung und Umgang); davor 2026-10-11 (§26 NEU: Chat-Nachrichten in Spalten, Häkchen nur wo nötig); davor 2026-10-11 (§25 NEU: Bot-Kontrolle — der Benutzer wird gerufen, nie umgangen); davor 2026-10-09 (§24 NEU: Dialog hochkant im Goldenen Schnitt, nutzt seine Höhe); davor 2026-10-08 (§23 NEU: ein Dialog passt ohne Scrollen auf den Bildschirm); davor 2026-10-06 (§22 NEU: Fehlermeldungen schließt der Benutzer — nie die Zeit); davor 2026-10-05 (§10: Kopf der WEITERMACHEN_PROMPT.txt ist der Startblock); davor 2026-10-04 (§21 NEU: ein Mockup ist Single Source of Truth — es lädt die Bausteine der App); davor 2026-09-29 (§20 NEU: Tooltips sprechen zum Benutzer und verdecken kein offenes Fenster); davor 2026-09-28 (§19 NEU: Kennung jedes Bedienelements; §18 NEU: Quick Buttons); davor 2026-09-27 (§17 NEU: Text-Werkstatt); davor 2026-09-22 (§2: Stufenziffer an mehrstufigen Schaltern); davor 2026-09-05
+> **STAND:** 2026-12-01 abends (§35 NEU: eine Quelle je Rolle — Baustein-Register, kein ratender Rückfall, Werte-Rolle im Namen, bin/code-wache.mjs als Hook, Wache und Audit); 2026-12-01 (§34 NEU: Zeitzonen — eine Umrechnung, Anzeige in Profil-Zone, kein fester Rückfall, Prüfliste 16 Fehlerquellen, bin/tz-check.mjs); davor 2026-11-28 (§33 NEU: toter Code — Werkzeug, Kategorien T1–T10, nach dem Löschen erneut suchen, Wache); davor 2026-11-15 (§32 NEU: Speichern im Hintergrund, Löschen fragt, Medien vorladen, nie still kappen); davor 2026-11-11 (§30 NEU: was andere ändern können, erscheint live); davor 2026-11-06 (§10 Lesefolge in der CLAUDE.md statt Startblock, §14 Findbares entfällt, §16 Wortlaut in KERN.md); 2026-11-06 (Regeln aus der Fehler-Auswertung WingsOfFury: §0, §1, §5, §6, §8, §13, §15, §21; Anhang berichtigt); davor 2026-10-30 (§13 + §14: Verweis auf PERFORMANCE_UNIVERSAL.md, Leistungs-Zeilen im Steckbrief); davor 2026-10-29 (§29 NEU: Dialoge sind app-spezifisch, nie generisch); davor 2026-10-28 (§21 Regel 7 NEU: jedes Mockup ist über den Project Hub erreichbar); davor 2026-10-24 (§28 NEU: Auth Guard — Seiten mit Anmeldepflicht sind ohne Anmeldung gesperrt); davor 2026-10-23 (§27 NEU: kein Layout Shift — Layout springt nicht durch kleine Änderungen); davor 2026-10-14 (Memo: Wertschätzung und Umgang); davor 2026-10-11 (§26 NEU: Chat-Nachrichten in Spalten, Häkchen nur wo nötig); davor 2026-10-11 (§25 NEU: Bot-Kontrolle — der Benutzer wird gerufen, nie umgangen); davor 2026-10-09 (§24 NEU: Dialog hochkant im Goldenen Schnitt, nutzt seine Höhe); davor 2026-10-08 (§23 NEU: ein Dialog passt ohne Scrollen auf den Bildschirm); davor 2026-10-06 (§22 NEU: Fehlermeldungen schließt der Benutzer — nie die Zeit); davor 2026-10-05 (§10: Kopf der WEITERMACHEN_PROMPT.txt ist der Startblock); davor 2026-10-04 (§21 NEU: ein Mockup ist Single Source of Truth — es lädt die Bausteine der App); davor 2026-09-29 (§20 NEU: Tooltips sprechen zum Benutzer und verdecken kein offenes Fenster); davor 2026-09-28 (§19 NEU: Kennung jedes Bedienelements; §18 NEU: Quick Buttons); davor 2026-09-27 (§17 NEU: Text-Werkstatt); davor 2026-09-22 (§2: Stufenziffer an mehrstufigen Schaltern); davor 2026-09-05
 >
 > **Status: VERBINDLICH** für jedes HTML/CSS/JS-Projekt, dessen `CLAUDE.md`
 > auf diese Datei zeigt. Abgeleitet aus `JAVA_GUIDELINES_UNIVERSAL.md`
@@ -1244,6 +1244,65 @@ die Irre. Er entsteht immer wieder neu, also braucht es eine Wache, nicht eine e
 **Warum:** Zeitfehler sind still. Jeder sieht eine plausible Uhrzeit, nur nicht dieselbe. Bei Terminen kostet das
 Geld (verpasste Stunde, Erstattung) und Vertrauen. Ein zweiter Umrechner weicht nur in seltenen Fällen ab, genau dort,
 wo niemand testet. Deshalb eine Stelle, alle Fälle und ein Test, der sie findet.
+
+---
+
+## §35 Eine Quelle je Rolle: vor dem Schreiben suchen, nach dem Schreiben prüfen (Zeit, Doppeltes, Rolle)  [A/B]
+
+> **Verbindlich ab 2026-12-01**, bestellt vom User im Projekt myLangSite. Anlass: in zwei Tagen sieben Anzeigen in der
+> Gerätezone, zwei feste Rückfälle auf Berlin, vier Kopien „Profil → Zone“, sechs Umrechner, „vorbei?“ in der falschen
+> Zone, drei Rollen-Verwechslungen (ein Konto mit zwei Rollen las das Profil der falschen Rolle). Jeder dieser Fehler
+> hatte dieselbe Wurzel: **ein Wert oder eine Rolle wurde an einer zweiten Stelle neu bestimmt, statt aus der einen
+> Quelle gelesen.** Gilt für jedes Projekt; §34 (Zeitzonen) und §33 (toter Code) bleiben daneben bestehen.
+
+1. **Baustein-Register.** Der Steckbrief des Projekts hat eine Tabelle „Rolle → Datei/Funktion“: Zeit umrechnen,
+   Zone des Lesers, Rolle bestimmen, Rolle → Sammlung, Datumsformat, Geld, Kennungen. **Vor** jeder neuen Funktion:
+   Register lesen, dann im Graph oder per Suche nach dem Fachwort (`zone`, `role`, `cents` …) suchen. Gibt es die
+   Rolle schon, wird sie benutzt, nie nachgebaut — auch nicht als „kleine Hilfsfunktion“. Gibt es sie nicht, ist die
+   neue Datei die Quelle und bekommt ihre Zeile im Register.
+2. **Kein Rückfall, der rät.** Keine feste Stadt (`|| 'Europe/Berlin'`), keine feste Rolle (`|| 'teacher'`), kein
+   „auto“, das still die erste Rolle nimmt. Unbekannt bleibt unbekannt und wird an EINER Stelle aufgelöst.
+3. **Die Rolle kommt aus einer Quelle** (Seite vor Tab vor Speicher), nie direkt aus `localStorage`. Wessen Profil
+   gelesen wird, steht im Aufruf: Konto UND Rolle. Ein Konto mit zwei Rollen ist der Testfall, nicht die Ausnahme.
+4. **Ein Wert trägt seine Rolle im Namen** (Werte-Rolle): `startUtcMs`, `wallTime`, `priceCents`, `dateFb`
+   (Speicherformat), `tz` (IANA-Name). Eine Funktion, die eine Wanduhr nimmt, nimmt auch die Zone. Ein Wert wechselt
+   seine Rolle (UTC → Wanduhr, Cent → Euro, Speicher- → Anzeigeformat) nur im Baustein dafür.
+5. **Nach jeder Code-Änderung sucht ein Werkzeug, nicht das Gefühl:** `bin/code-wache.mjs` dieses Repos, eingebunden
+   über den Pfad. Es läuft dreimal: als **Hook** nach jedem Edit/Write (meldet neue Funde der Datei sofort, Eintrag
+   über `bin/hook-eintragen.mjs`), als **Wache im Prüfstand** (`--alle --streng`, einmal rot gewesen) und im
+   **Audit nach jeder PD** (`--geaendert`). Ein neuer Fund wird **sofort behoben**, indem die Quelle benutzt wird.
+   Nur ein geprüfter Fall kommt mit Grund in `code-wache.allow.txt`.
+6. **Ratsche statt Großputz.** Der Altbestand steht in `code-wache.baseline.json` und wird nur kleiner. Wer eine
+   Datei mit Altfunden ändert, behebt die Funde seiner Rolle gleich mit (Pfadfinder-Regel), soweit die Aufgabe das
+   Risiko trägt; sonst notiert er sie. Die Baseline wird nur neu geschrieben, wenn Funde BEHOBEN wurden.
+7. **Anschluss eines Projekts:** `code-wache.json` anlegen (Quellen je Rolle = Register, gewollte Spiegel
+   Browser ↔ Server), erster Lauf, jede Regel stichprobenweise gegenprüfen, echte Fehler beheben, geprüfte Fälle in die
+   Ausnahmen, Rest in die Baseline, Wache im Prüfstand, Hook. Ohne `code-wache.json` schweigt der Hook.
+
+| Regel | Findet | Statt dessen |
+|---|---|---|
+| Z1 | `Intl`/`toLocale…` ohne `timeZone` | Formatierer mit der Zone des Lesers (§34 Nr. 3) |
+| Z2 | `getHours`/`getDay`/`setHours` … (Gerätezone) | Zerlegen über den Zeit-Baustein (`msToWall` o. ä.) |
+| Z3 | `new Date().toISOString().slice(0,10)` als „heute“ | „heute“ in der Profil-Zone aus dem Baustein |
+| Z4 | `new Date(\`${d}T${t}\`)`, `new Date(j, m, t)` | Wanduhr + Zone → ms im Baustein |
+| Z5 | feste Zone als Text | Rückfall-Regel des Bausteins (§34 Nr. 5) |
+| Z6 | `formatToParts`, `getTimezoneOffset`, Stunden-Versatz | nur im Baustein |
+| Z7 | Datumsformat von Hand (`-` ↔ `_`) | Format-Paar des Projekts |
+| D1 | gleicher Funktionsname in mehreren Dateien | eine Quelle; dünne Weiterleitung zählt nicht |
+| D2 | gleicher Körper (Namen umbenannt) | in die Quelle ziehen |
+| D3 | kopierter Block ab 70 Token | Baustein bilden |
+| R1 | feste Rolle als Rückfall/Vorgabe | Rolle vorher an der einen Stelle klären |
+| R2 | Rolle direkt aus dem Speicher | Rollen-Quelle des Projekts |
+| R3 | `? 'teachers' : 'students'` von Hand | eine Funktion Rolle → Sammlung |
+
+Gewollte Doppel: Browser-Spiegel einer Server-Datei, die ein Test vergleicht (`spiegel` in der Konfiguration,
+Kategorie S wie §33). Grenzen stehen im Werkzeug und in jedem Bericht: Muster ohne Datenfluss, Klone mit umbenannten
+Namen (nicht sinngleiche Umschreibungen), R4 prüft nur das Lesen des Codes. Für Nicht-JS-Projekte ist nur D
+sinnvoll (`endungen`), ungeprüft.
+
+**Warum:** Ein zweiter Ort für dieselbe Entscheidung weicht nur in seltenen Fällen ab — genau dort, wo niemand
+testet: eine andere Gerätezone, ein Konto mit zwei Rollen, die Nacht der Zeitumstellung. Ein Mensch findet diese
+Stellen beim Lesen nicht zuverlässig; ein Werkzeug, das nach jeder Änderung von selbst läuft, findet sie in Sekunden.
 
 ---
 
