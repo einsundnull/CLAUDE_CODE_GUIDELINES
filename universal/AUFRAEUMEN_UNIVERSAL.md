@@ -53,6 +53,9 @@ nennt den Müll, den sie verhindert hätte.
   (laufende Sitzungen, auch anderer Konten).
 - `Temp`: Einträge älter als 7 Tage.
 - `Edge|Chrome\User Data\Crashpad`: Absturzberichte.
+- `Temp\wsl-crashes`: Absturzabbilder aus WSL, jedes Alter (2026-12-03: 16.8 GB vom WebKit-Testbrowser der
+  Klicktests, alle jünger als 7 Tage). `ms-playwright` bleibt mit `-PlaywrightBehalten`, solange ein Projekt
+  Klicktests unter Windows fährt (sonst fehlt der Testbrowser bis `npx playwright install`).
 - `Google\AndroidStudio*` außer der neuesten Version: Einstellungen alter Versionen.
 - `*-updater`, `SquirrelTemp`: Installer-Reste.
 - `ms-playwright`, `pip\cache`, `npm-cache` (über `npm cache clean --force`): laden bei Bedarf neu.

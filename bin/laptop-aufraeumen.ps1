@@ -11,7 +11,7 @@
 #
 # Aufruf:  powershell -ExecutionPolicy Bypass -File "C:\Users\pc\Documents\CLAUDE_CODE_GUIDELINES\bin\laptop-aufraeumen.ps1" -Loeschen -Android -PythonStore
 
-param([switch]$Loeschen, [switch]$Android, [switch]$PythonStore, [switch]$GitAltlast, [switch]$Autostart)
+param([switch]$Loeschen, [switch]$Android, [switch]$PythonStore, [switch]$GitAltlast, [switch]$Autostart, [switch]$PlaywrightBehalten)
 
 $U     = $env:USERPROFILE
 $L     = $env:LOCALAPPDATA
@@ -52,6 +52,10 @@ Get-ChildItem -LiteralPath "$L\Temp" -Force -ErrorAction SilentlyContinue |
 Wegraeumen "$L\Microsoft\Edge\User Data\Crashpad"
 Wegraeumen "$L\Google\Chrome\User Data\Crashpad"
 
+"--- Absturzabbilder aus WSL (Temp\wsl-crashes, jedes Alter; 2026-12-03: 16.8 GB vom WebKit-Testbrowser)"
+Get-ChildItem -LiteralPath "$L\Temp\wsl-crashes" -File -Force -ErrorAction SilentlyContinue |
+  Where-Object LastWriteTime -lt $cut | ForEach-Object { Wegraeumen $_.FullName }
+
 "--- Einstellungen alter Android-Studio-Versionen (die neueste bleibt)"
 $as = Get-ChildItem -LiteralPath "$L\Google" -Directory -Filter "AndroidStudio*" -ErrorAction SilentlyContinue |
   Where-Object { $_.Name -match '^AndroidStudio\d+\.\d+(\.\d+)*$' } |
@@ -63,7 +67,7 @@ Get-ChildItem -LiteralPath $L -Directory -Filter "*-updater" -Force -ErrorAction
 Wegraeumen "$L\SquirrelTemp"
 
 "--- Zwischenspeicher, die bei Bedarf neu geladen werden"
-Wegraeumen "$L\ms-playwright"
+if ($PlaywrightBehalten) { "   bleibt (Schalter -PlaywrightBehalten): $L\ms-playwright" } else { Wegraeumen "$L\ms-playwright" }
 Wegraeumen "$L\pip\cache"
 if (Test-Path "$L\npm-cache") {
   if ($Loeschen) { $s = Size "$L\npm-cache"; npm cache clean --force 2>$null | Out-Null; $d = $s - (Size "$L\npm-cache"); $sum += $d; "{0,7:N2} GB  weg  npm-cache (npm cache clean)" -f ($d/1GB) }
