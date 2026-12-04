@@ -57,6 +57,10 @@ der Projekt-CLAUDE.md werden nie geöffnet.
   Die Befundliste liegt in `doc/audit/` (siehe Phase 4). Rohberichte der Werkzeuge liegen außerhalb
   des Repos (Temp-Ordner, den das Projekt-Skript schon benutzt) und werden nie committet.
 - **Fortschritt:** nach jedem Schritt PD und WEITERMACHEN_PROMPT.txt. Neue Sitzung: „weiter“.
+- **Messpunkte (User 2026-12-04):** Hat das Projekt eine Stand-Seite (Verlauf von Größe, Qualität,
+  Noten), wird VOR Phase 2 der Startpunkt und nach JEDEM Schritt ein Messpunkt gesetzt. Gemessen werden
+  mindestens: Codegröße, Tests grün/rot, Lint-Funde, doppelter Code, Wettlauf-Stellen mit Test, offene Befunde
+  je Schweregrad. Fehlt die Seite, legt Phase 2 sie an (Messskript + Verlaufsdatei + Seite).
 - **Commits:** klein, je Schritt einer, Nachricht nennt den Schritt [m/n] und bei Fixes die Befund-ID.
   Branch: wie im Projekt üblich. Ein eigener Branch nur, wenn ein Push auf den Hauptzweig sofort
   ausliefert UND der Schritt App-Code ändert.
