@@ -185,7 +185,9 @@ abgeschlossen sind. Du gibst eine Empfehlung heraus, welche Schritte zur
 CODE-AUDIT NACH JEDER PD (BESTELLT VOM USER AM 2026-10-20)
 ==========================================================
 Herkunft: der Audit-Prompt des Users vom 2026-06-01 (myLangSite,
-Task_2026-06-01_Code-Audit-Findings.txt), jetzt als feste Regel.
+Task_2026-06-01_Code-Audit-Findings.txt, Datei verschollen), jetzt als feste Regel.
+Alle bisherigen Audit-Prompts und die Prüfstrecke (Werkzeuge, CI, Befundliste, Wettlauf-Tests):
+assets/audit-prompts/ (seit 2026-12-04).
 
 Ist eine PD vollständig abgeschlossen, wird der Code, den sie geändert oder
 berührt hat, untersucht auf:

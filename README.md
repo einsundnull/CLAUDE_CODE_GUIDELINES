@@ -62,6 +62,9 @@ skills/
   aufgaben-ablauf/SKILL.md       verweist nur auf Prompt_Handling.txt; ebenso eine Junction.
   konto-wechseln/SKILL.md        verweist nur auf ARBEITSPLATZ_UNIVERSAL.md; ebenso eine Junction.
   laptop-aufraeumen/SKILL.md     verweist nur auf AUFRAEUMEN_UNIVERSAL.md; ebenso eine Junction.
+assets/
+  audit-prompts/                 Alle bisherigen Audit-Prompts (Archiv) und die Prüfstrecke
+                                 (Original + an unsere Regeln angepasste Fassung). README dort.
 templates/
   Task_TEMPLATE.txt              Kopiervorlage für eine PD (Task_*.txt)
                                  CLAUDE.md, doc/GUIDELINES.md und

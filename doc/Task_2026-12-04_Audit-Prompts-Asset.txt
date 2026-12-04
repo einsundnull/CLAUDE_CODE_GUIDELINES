@@ -1,0 +1,44 @@
+Task_2026-12-04_Audit-Prompts-Asset.txt
+==============================================================================
+PROMPT (User 2026-12-04, aus myLangSite, mit Datei Claude-Code-Audit-Prompt.md):
+  „Das hier ist ein erweiterter Audit-Prompt. Ich möchte, dass du mal alle Audit-Prompts, die wir in der
+  Vergangenheit hatten, […] in die allgemeinen Guidelines mit einfügst, und zwar als Asset. Und diesen Prompt
+  jetzt hier mal bitte mit unseren universellen und den spezifischen Guidelines vergleichen, sodass sie nicht
+  vom bisherigen Workflow abweichen. Ziel ist es, dass wir einen absolut professionellen Test erstellen, um mit
+  den Tools weitere Fehler aufzudecken. Mal bitte eine Bewertung abgeben, wie sinnvoll du das hältst, und eine
+  Liste aller Tools, die wir bisher benutzen und die dazukommen.“
+
+Kategorie: [BT]   Anzahl der Schritte: 4
+DB/API: nicht relevant (nur Doku im Guidelines-Repo; Bewertung liest myLangSite).
+
+SCHRITTE
+  [1/4] [B] Bisherige Audit-Prompts aus allen Projekten (PROJECTS.txt) sammeln → assets/audit-prompts/
+            BISHERIGE_AUDIT_PROMPTS.md. Modell: Sonnet möglich.
+  [2/4] [A] Neuen Prompt als _ORIGINAL ablegen, Abgleich mit KERN, Prompt_Handling, WEB, PRÜFSTAND, GELD,
+            myLangSite-GUIDELINES → _ANGEPASST.md mit Tabelle (20 Punkte). Modell: Opus.
+  [3/4] [B] Verweise: README.md, Prompt_Handling.txt (Abschnitt CODE-AUDIT). Modell: beliebig.
+  [4/4] [A] Bewertung + Werkzeugliste (bisher / neu / verworfen) — unten und in der Antwort. Modell: Opus.
+  [UNNÖTIG] Jeden Prompt als eigene Datei — 20 Einträge, eine Datei ist leichter zu durchsuchen.
+  [UNNÖTIG] Prüfstrecke jetzt in myLangSite einrichten — nicht bestellt; erst Bewertung, dann Freigabe.
+
+FORTSCHRITT
+  [1/4] abgeschlossen — 16 myLangSite-Einträge, 2 WingsOfFury, 1 nback, Java-Redundanz-Audits.
+        Lücke: Task_2026-06-01_Code-Audit-Findings.txt (Ursprung der Audit-Regel) nicht mehr auffindbar.
+  [2/4] abgeschlossen
+  [3/4] abgeschlossen
+  [4/4] abgeschlossen
+
+WERKZEUGE myLangSite (Stand 2026-12-04)
+  Vorhanden: eigener Prüfstand run-all-tests (375 Testdateien, --regeln mit Firestore-Emulator), Klicktest
+    run-e2e (66 Abläufe, Playwright Chromium/Firefox/WebKit, E2E_LANGSAM), lint-all (ESLint 9 + security +
+    no-unsanitized + n, jscpd, knip, tsc checkJs, stylelint, npm audit, Semgrep, gitleaks, osv-scanner),
+    code-audit (7 Module), code-wache (Z/D/R + Baseline), scan-dead-code (T1–T10), dup-scan, scan-html-sinks,
+    scan-inline-handlers, CSP-Hash-Tests, pre-commit-Hook gitleaks, Firebase-Emulatoren, Stripe CLI,
+    Lighthouse 12.8 (einzeln), OWASP ZAP 2.17 (einmal passiv 2026-11-22), graphify.
+  Neu sinnvoll: findings.json (eine Befundliste über alle Runden), Parallel-Tests je Wettlauf-Stelle am Server,
+    Stripe-Webhook-Matrix (Signatur/doppelt/Reihenfolge), Einstiegsbefehl npm run audit + Installations-Skript,
+    erweiterter pre-commit, GitHub Actions (Push + nachts), Lighthouse CI, Header-/Cache-Prüfung der Live-Adresse.
+  Verworfen: Vitest, Husky/lint-staged, devDependencies im Root, SonarQube/SonarCloud, k6/Artillery,
+    dependency-cruiser (code-audit Modul D prüft Zyklen und Schichten schon, ARCH-CYCLE), CodeQL (privates Repo → kostenpflichtig).
+
+NÄCHSTES (Vorschlag, wartet auf User): PD in myLangSite „Pruefstrecke“ nach _ANGEPASST.md, Phase 1 zuerst.
