@@ -1320,10 +1320,11 @@ Stellen beim Lesen nicht zuverlässig; ein Werkzeug, das nach jeder Änderung vo
    bricht (JSON, Shell, YAML), `.ps1` mit Umlauten ohne BOM (PowerShell 5.1 liest ANSI), unsichtbare und
    Richtungs-Zeichen, Steuerzeichen, einzelnes CR, CRLF in Shell-Skripten, geschützte Leerzeichen und typografische
    Striche in Shell-Zeilen, Tabs in YAML — und Syntaxfehler: JS/MJS/CJS und `<script>` in HTML (fehlendes Komma,
-   Klammer), JSON, CSS-Klammern (auch `<style>`), Python, bash, PowerShell. Regeln und Grenzen stehen im Kopf des
+   Klammer), JSON, CSS-Klammern (auch `<style>`; dazu Warnung bei einer Regel in einer Regel: eine fehlende } wird sonst von einer
+   überzähligen weiter hinten unsichtbar ausgeglichen), Python, bash, PowerShell. Regeln und Grenzen stehen im Kopf des
    Werkzeugs. Selbstprobe: `--rot`.
 2. **Vor jedem langen Lauf:** Prüfstand, Klicktest und Audit rufen die zeichen-wache **zuerst** (`--alle`, rund
-   10 s) und starten bei einem Fehler nicht. Der Commit-Haken prüft die vorgemerkten Dateien (`--gestaged`), die CI
+   10 s) und starten bei einem Fehler nicht. Der Commit-Haken prüft die vorgemerkten Dateien (`--gestaged`, ihren vorgemerkten Inhalt, nicht den Arbeitsstand), die CI
    prüft alles. Ein Lauf, der nach 20 Minuten an einem Komma bricht, hat 20 Minuten nichts geprüft.
 3. **Nach jedem Schreiben und vor jedem Befehl (Claude-Hooks, `bin/hook-eintragen.mjs`):**
    `--hook` nach jedem Edit/Write meldet Fehler der Datei sofort; `--hook-befehl` vor jedem Bash-/PowerShell-Aufruf

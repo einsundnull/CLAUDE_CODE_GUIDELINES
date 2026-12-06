@@ -7,7 +7,8 @@
 // AUFRUF (im Projekt-Root oder mit --root):
 //   node <guidelines>/bin/zeichen-wache.mjs --alle             alle Dateien, die git kennt (auch neue, nicht ignorierte)
 //   node <guidelines>/bin/zeichen-wache.mjs --geaendert        nur geänderte/neue Dateien
-//   node <guidelines>/bin/zeichen-wache.mjs --gestaged         nur die für den Commit vorgemerkten Dateien
+//   node <guidelines>/bin/zeichen-wache.mjs --gestaged         nur die für den Commit vorgemerkten Dateien,
+//                                                               und zwar ihr vorgemerkter Inhalt (Index), nicht der Arbeitsstand
 //   node <guidelines>/bin/zeichen-wache.mjs --dateien a.js,b.sh
 //   Optionen: --json · --still (nur Zusammenfassung + Fehler) · --warnungen (auch Warnungen einzeln zeigen)
 //             --rot (Selbstprobe: jede Regel muss an einem Beispiel feuern, ein gutes Beispiel muss schweigen)
@@ -34,6 +35,8 @@
 //   Z-JS        F  JS/MJS/CJS (und <script> in HTML) parst nicht — fehlendes Komma, Klammer, typografisches Zeichen
 //   Z-JSON      F  JSON parst nicht (tsconfig/jsconfig/.jsonc/.vscode: Kommentare und Endkommas erlaubt)
 //   Z-CSS       F  CSS (und <style> in HTML): Klammern { } unausgeglichen
+//   Z-CSS-NEST  W  Regel steckt in einer Regel (nicht in @media o. ä., ohne „&“): meist fehlt davor eine }, die eine
+//                  überzählige } weiter hinten ausgleicht — die Klammerzahl allein sieht das nicht
 //   Z-PY        F  Python kompiliert nicht (ein Prozess für alle Dateien)
 //   Z-SH        F  bash -n meldet einen Syntaxfehler (Git Bash unter Windows)
 //   Z-PS1       F  PowerShell-Parser meldet einen Fehler (ein Prozess für alle Dateien)
@@ -45,7 +48,7 @@
 // AUSNAHMEN: zeichen-wache.allow.txt im Projekt-Root, je Zeile:  <pfad-muster> <REGEL|*>  # Grund
 //   Muster: * (ohne /), ** (beliebig tief). Eine Zeile ohne Grund ist selbst ein Fehler.
 // Tut NICHT: Dateien ändern. Netz: keines.
-import { readFileSync, existsSync, statSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, writeFileSync, mkdtempSync, mkdirSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import path from 'node:path';
@@ -204,20 +207,36 @@ function jsonFehler(text) {
 const jsonLocker = (d) => /(^|\/)(tsconfig[^/]*|jsconfig[^/]*)\.json$/i.test(d) || /(^|\/)\.vscode\//.test(d) || EXT(d) === 'jsonc';
 
 function cssKlammern(text) {
-  // Kommentare und Zeichenketten entfernen, dann { } zählen; erste Stelle, an der die Tiefe negativ wird, oder Ende.
-  let tiefe = 0, i = 0, q = null, letzteOffen = -1;
+  // Kommentare und Zeichenketten überspringen, dann { } zählen; erste Stelle, an der die Tiefe negativ wird, oder Ende.
+  // Dazu Warnungen (Audit 2026-12-06 N2): eine fehlende } kann von einer überzähligen } weiter hinten ausgeglichen
+  // werden — dann stimmt die Zahl, aber die nächste Regel steckt IN der vorigen. Jede Regel in einer Regel (nicht in
+  // @media/@supports/…, ohne „&“) wird gemeldet: CSS-Verschachtelung ohne „&“ ist selten Absicht.
+  let i = 0, q = null, letzteOffen = -1, grenze = 0; const stapel = []; const warnungen = [];
   while (i < text.length) {
     const c = text[i];
     if (q) { if (c === '\\') { i += 2; continue; } if (c === q) q = null; i++; continue; }
     if (c === '/' && text[i + 1] === '*') { const j = text.indexOf('*/', i + 2); i = j < 0 ? text.length : j + 2; continue; }
     if (c === '"' || c === "'") { q = c; i++; continue; }
-    if (c === '{') { tiefe++; letzteOffen = i; }
-    if (c === '}') { tiefe--; if (tiefe < 0) return { idx: i, was: 'schließende } ohne öffnende' }; }
+    if (c === '{') {
+      const vorspann = text.slice(grenze, i).replace(/\/\*[\s\S]*?\*\//g, ' ').trim();
+      const at = vorspann.startsWith('@');
+      if (stapel.length && stapel[stapel.length - 1] === 'regel' && !at && !vorspann.includes('&'))
+        warnungen.push({ idx: grenze + text.slice(grenze, i).search(/\S/), was: `Regel „${vorspann.slice(0, 40)}“ steckt in einer Regel — fehlt davor eine }?` });
+      stapel.push(at ? 'at' : 'regel'); letzteOffen = i; grenze = i + 1;
+    }
+    if (c === '}') { if (!stapel.length) return { idx: i, was: 'schließende } ohne öffnende', warnungen }; stapel.pop(); grenze = i + 1; }
+    if (c === ';') grenze = i + 1;
     i++;
   }
-  if (tiefe > 0) return { idx: letzteOffen, was: `${tiefe} { nicht geschlossen` };
-  return null;
+  if (stapel.length) return { idx: letzteOffen, was: `${stapel.length} { nicht geschlossen`, warnungen };
+  return { warnungen };
 }
+const cssFunde = (er, datei, text, z0 = 1, praefix = '') => {
+  const out = [];
+  if (er.was) { const [z, s] = zeileSpalte(text, er.idx); out.push(fund('Z-CSS', 'F', datei, z0 + z - 1, z0 > 1 ? 1 : s, praefix + er.was)); }
+  for (const w of er.warnungen) { const [z, s] = zeileSpalte(text, w.idx); out.push(fund('Z-CSS-NEST', 'W', datei, z0 + z - 1, z0 > 1 ? 1 : s, praefix + w.was)); }
+  return out;
+};
 
 // <script> und <style> aus HTML
 function htmlBloecke(roh) {
@@ -247,7 +266,7 @@ export function pruefeSyntax(datei, buf, root, abs) {
     const er = jsonFehler(jsonLocker(datei) ? ohneJsonKommentare(text) : text);
     if (er) out.push(fund('Z-JSON', 'F', datei, er.z, er.s, er.msg));
   } else if (e === 'css') {
-    const er = cssKlammern(text); if (er) { const [z, s] = zeileSpalte(text, er.idx); out.push(fund('Z-CSS', 'F', datei, z, s, er.was)); }
+    out.push(...cssFunde(cssKlammern(text), datei, text));
   } else if (e === 'html' || e === 'htm') {
     for (const b of htmlBloecke(text)) {
       const [z0] = zeileSpalte(text, b.start);
@@ -257,7 +276,7 @@ export function pruefeSyntax(datei, buf, root, abs) {
       } else if (b.art === 'json' && b.inhalt.trim()) {
         const er = jsonFehler(b.inhalt); if (er) out.push(fund('Z-JSON', 'F', datei, z0 + er.z - 1, er.s, '<script type=json>: ' + er.msg));
       } else if (b.art === 'css') {
-        const er = cssKlammern(b.inhalt); if (er) { const [z] = zeileSpalte(b.inhalt, er.idx); out.push(fund('Z-CSS', 'F', datei, z0 + z - 1, 1, '<style>: ' + er.was)); }
+        out.push(...cssFunde(cssKlammern(b.inhalt), datei, b.inhalt, z0, '<style>: '));
       }
     }
   }
@@ -344,14 +363,32 @@ function dateiliste(root) {
   return [...new Set(l)];
 }
 
-export function pruefe(root, dateien) {
+// Vorgemerkter Inhalt (Index) statt Arbeitsstand (Audit 2026-12-06 N1): wer nur einen Teil einer Datei vormerkt,
+// bekommt sonst Fehlalarme aus dem nicht vorgemerkten Teil oder übersieht einen vorgemerkten Fehler.
+function indexLeser(root) {
+  return (rel) => {
+    const r = spawnSync('git', ['cat-file', 'blob', ':0:' + rel], { cwd: root, maxBuffer: MAX_BYTES + 1 });
+    return r.status === 0 && r.stdout.length <= MAX_BYTES ? r.stdout : null;
+  };
+}
+
+export function pruefe(root, dateien, { lese = null } = {}) {
   const allow = ladeAllow(root); const funde = []; const liste = []; const hinweise = []; let gezaehlt = 0;
+  // Externe Prüfer (python, bash, PowerShell, node --check) brauchen eine Datei: vorgemerkter Inhalt in eine Kopie.
+  let kopien = null;
+  try {
   for (const rel of dateien) {
     if (/(^|\/)(node_modules|\.git)\//.test(rel) || dateiAus(allow, rel)) continue;
-    const abs = path.join(root, rel);
-    let st; try { st = statSync(abs); } catch { continue; } // gelöscht
-    if (!st.isFile() || st.size > MAX_BYTES) continue;
-    const buf = readFileSync(abs);
+    let abs = path.join(root, rel); let buf;
+    if (lese) {
+      buf = lese(rel); if (!buf) continue;
+      kopien = kopien || mkdtempSync(path.join(os.tmpdir(), 'zeichen-wache-index-'));
+      abs = path.join(kopien, String(gezaehlt) + '-' + path.basename(rel)); writeFileSync(abs, buf);
+    } else {
+      let st; try { st = statSync(abs); } catch { continue; } // gelöscht
+      if (!st.isFile() || st.size > MAX_BYTES) continue;
+      buf = readFileSync(abs);
+    }
     if (!art(rel, buf)) continue;
     gezaehlt++;
     const z = pruefeZeichen(rel, buf); funde.push(...z);
@@ -363,6 +400,7 @@ export function pruefe(root, dateien) {
     }
   }
   funde.push(...pruefeExtern(root, liste, hinweise));
+  } finally { if (kopien) rmSync(kopien, { recursive: true, force: true }); }
   const offen = funde.filter((f) => !erlaubt(allow, f));
   return { funde: offen, ausgenommen: funde.length - offen.length, gezaehlt, hinweise, ohneGrund: allow.ohneGrund, parser: acorn ? 'acorn aus ' + acornHer : acorn === false ? 'node --check (acorn nicht gefunden, langsamer)' : 'keine JS-Datei' };
 }
@@ -375,11 +413,22 @@ export function pruefeBefehl(werkzeug, cmd) {
   if (u) melde('B-UNSICHTBAR', `unsichtbares oder Steuerzeichen ${hex(u[0])} im Befehl — Befehl neu tippen`);
   if (/\r(?!\n)/.test(cmd)) melde('B-UNSICHTBAR', 'einzelnes CR im Befehl');
   // Nur den Befehlsteil vor einem Heredoc-Inhalt ansehen; Anführungszeichen verfolgen.
-  const zeilen = cmd.split('\n'); let teil = []; let heredoc = null;
+  // Ein „<<“ in Anführungszeichen ist Text, kein Heredoc (Audit 2026-12-06 N4); „<<<“ ist ein Here-String.
+  const zeilen = cmd.split('\n'); let teil = []; let heredoc = null; let zq = null;
   for (const z of zeilen) {
     if (heredoc) { if (z.trim() === heredoc) heredoc = null; continue; }
     teil.push(z);
-    const h = /<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?/.exec(z); if (h && !ps) heredoc = h[1];
+    let maske = '';
+    for (let i = 0; i < z.length; i++) {
+      const c = z[i];
+      if (zq) { if (c === zq) zq = null; else if (zq === '"' && c === '\\') { i++; maske += ' '; } maske += ' '; continue; }
+      if (!ps && c === '\\') { maske += '  '; i++; continue; }
+      if (c === "'" || c === '"') { zq = c; maske += ' '; continue; }
+      maske += c;
+    }
+    const hm = !ps && /(^|[^<])<<-?(?!<)/.exec(maske);
+    const h = hm && /^<<-?\s*['"]?([A-Za-z_][A-Za-z0-9_]*)['"]?/.exec(z.slice(hm.index + hm[1].length));
+    if (h) { heredoc = h[1]; zq = null; }
     if (ps && /@['"]\s*$/.test(z)) heredoc = /@'\s*$/.test(z) ? "'@" : '"@';
   }
   const t = teil.join('\n');
@@ -451,6 +500,8 @@ function selbstprobe() {
     's.sh': ['Z-NBSP-SH', B('#!/bin/sh\necho\u00A0hi\n')],
     't.js': ['Z-STEUER', B('const a = 1;\u001B\n')],
     'u.js': ['Z-UNSICHTBAR', B('const re = /[\uFE0F\u200D]/u;\n')],
+    'v.css': ['Z-CSS-NEST', B('a { color: red;\nb { color: blue; }\n}\n')],
+    'w.html': ['Z-CSS-NEST', B('<style>\na { color: red;\nb { color: blue; } }\n</style>\n')],
   };
   const gut = {
     'gut.mjs': B('#!/usr/bin/env node\nimport x from "./y.js" with { type: "json" };\nconst s = \'\u201Egut\u201C\';\nexport default s;\n'),
@@ -464,6 +515,7 @@ function selbstprobe() {
     'gut2.js': B('// Lehrerin \u{1F469}\u200D\u{1F3EB}\n'),
     'gut3.html': B('<!-- <script> tag wird geladen --><p>x</p>\n'),
     'gut.md': B('Text mit \u00e4 und \u201EZitat\u201C.\n'),
+    'gut.css': B('@media (max-width: 1px) { a { b: c; } }\n@keyframes k { from { o: 0; } to { o: 1; } }\n.a { color: red; &:hover { color: blue; } .b & { x: y; } }\n@supports (x: y) { @media print { a { b: \'{\'; } } }\n'),
   };
   const fehler = [];
   try {
@@ -474,10 +526,22 @@ function selbstprobe() {
       if (hinweise.some((h) => (regel === 'Z-SH' && /bash/i.test(h)) || (regel === 'Z-PY' && /Python/.test(h)) || (regel === 'Z-PS1' && /ps|powershell/i.test(h)))) continue;
       if (!funde.some((f) => f.datei === n && f.regel === regel)) fehler.push(`${regel} feuert nicht an ${n}`);
     }
-    for (const n of Object.keys(gut)) for (const f of funde.filter((x) => x.datei === n && x.stufe === 'F')) fehler.push(`Fehlalarm ${f.regel} an ${n}: ${f.was}`);
+    for (const n of Object.keys(gut)) for (const f of funde.filter((x) => x.datei === n && (x.stufe === 'F' || x.regel === 'Z-CSS-NEST'))) fehler.push(`Fehlalarm ${f.regel} an ${n}: ${f.was}`);
+    // --gestaged liest den Index: vorgemerkt fehlerhaft + Arbeitsstand gut muss feuern, umgekehrt schweigen.
+    const repo = path.join(tmp, 'repo'); mkdirSync(repo);
+    if (spawnSync('git', ['init', '-q'], { cwd: repo }).status === 0) {
+      writeFileSync(path.join(repo, 'x.json'), '{"a": 1 "b": 2}\n'); writeFileSync(path.join(repo, 'y.json'), '{"a": 1}\n');
+      spawnSync('git', ['add', 'x.json', 'y.json'], { cwd: repo });
+      writeFileSync(path.join(repo, 'x.json'), '{"a": 1}\n'); writeFileSync(path.join(repo, 'y.json'), '{"a": 1 "b": 2}\n');
+      const ix = pruefe(repo, ['x.json', 'y.json'], { lese: indexLeser(repo) }).funde;
+      if (!ix.some((f) => f.datei === 'x.json' && f.regel === 'Z-JSON')) fehler.push('--gestaged übersieht einen vorgemerkten Fehler (liest den Arbeitsstand)');
+      if (ix.some((f) => f.datei === 'y.json')) fehler.push('--gestaged meldet einen Fehler, der nur im Arbeitsstand steht');
+    } else fehler.push('git nicht ausführbar — Probe --gestaged nicht gelaufen');
     const befehle = [
       ['Bash', 'git push \u2013force', 'B-STRICH'], ['Bash', 'echo \u201Ehallo\u201C', 'B-ZITAT'], ['Bash', 'cd C:\\Users\\pc', 'B-WINPFAD'],
       ['Bash', 'ls\u00A0-la', 'B-NBSP'], ['PowerShell', 'npm test && echo ok', 'B-PS-UNDUND'], ['Bash', 'echo a\u200Bb', 'B-UNSICHTBAR'],
+      ['Bash', 'echo "a <<EOF"\ngit push \u2013force', 'B-STRICH'], ["Bash", "grep '<<X' f\ngit push \u2013force", 'B-STRICH'],
+      ['Bash', 'cat <<< "x"\ngit push \u2013force', 'B-STRICH'],
     ];
     for (const [w, c, regel] of befehle) if (!pruefeBefehl(w, c).some((f) => f.regel === regel)) fehler.push(`${regel} feuert nicht an: ${c}`);
     const gutBefehle = [['Bash', 'git commit -m "Fix: \u201Eneu\u201C \u2013 fertig"'], ['Bash', 'cd "C:\\Users\\pc" && ls'], ['Bash', "python - <<'EOF'\nprint(\u201Ex\u201C)\nEOF"], ['PowerShell', 'Write-Output "a && b"'], ['Bash', 'echo a && echo b || true']];
@@ -494,7 +558,7 @@ function main() {
   if (!['--alle', '--geaendert', '--gestaged', '--dateien'].some(has)) { console.log('Umfang fehlt: --alle, --geaendert, --gestaged oder --dateien a,b'); process.exit(2); }
   const root = path.resolve(val('--root') || process.cwd());
   const t0 = Date.now();
-  const r = pruefe(root, dateiliste(root));
+  const r = pruefe(root, dateiliste(root), { lese: has('--gestaged') ? indexLeser(root) : null });
   const F = r.funde.filter((f) => f.stufe === 'F'); const W = r.funde.filter((f) => f.stufe === 'W');
   if (has('--json')) { console.log(JSON.stringify({ ...r, fehler: F.length, warnungen: W.length }, null, 1)); }
   else {
