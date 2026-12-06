@@ -2,6 +2,9 @@
 //   SessionStart → bin/hooks/session-start.mjs (Warnung: Sitzung außerhalb eines Projekts, wenig Platz)
 //   PostToolUse  → bin/code-wache.mjs --hook (nach Edit/Write: neue Zeit-, Doppel- und Rollenfehler sofort melden,
 //                  WEB §35; schweigt in Projekten ohne code-wache.json). Seit 2026-12-01.
+//   PostToolUse  → bin/zeichen-wache.mjs --hook (nach Edit/Write: Zeichen- und Syntaxfehler der Datei, WEB §36)
+//   PreToolUse   → bin/zeichen-wache.mjs --hook-befehl (vor Bash/PowerShell: kaputte Zeichen im Befehl -> nicht
+//                  ausführen, WEB §36). Beide seit 2026-12-06.
 // Grund: Claude darf ~/.claude/settings.json nicht selbst ändern (Sicherheitsprüfer), der User startet dieses Skript.
 // Aufruf:  node "C:/Users/pc/Documents/CLAUDE_CODE_GUIDELINES/bin/hook-eintragen.mjs"            -> Trockenlauf
 //          node "C:/Users/pc/Documents/CLAUDE_CODE_GUIDELINES/bin/hook-eintragen.mjs" --schreiben -> eintragen
@@ -18,6 +21,10 @@ const BIN = 'C:/Users/pc/Documents/CLAUDE_CODE_GUIDELINES/bin';
 const EINTRAEGE = [
   { event: 'SessionStart', marke: 'session-start.mjs', eintrag: { hooks: [{ type: 'command', command: `node "${BIN}/hooks/session-start.mjs"` }] } },
   { event: 'PostToolUse', marke: 'code-wache.mjs', eintrag: { matcher: 'Edit|Write|MultiEdit', hooks: [{ type: 'command', command: `node "${BIN}/code-wache.mjs" --hook`, timeout: 30 }] } },
+  // Seit 2026-12-06 (WEB §36): Zeichen- und Syntaxfehler sofort nach dem Schreiben melden, Befehle mit kaputten
+  // Zeichen gar nicht erst ausführen. Gilt in JEDEM Ordner, braucht keine Zustimmung des Projekts.
+  { event: 'PostToolUse', marke: 'zeichen-wache.mjs', eintrag: { matcher: 'Edit|Write|MultiEdit', hooks: [{ type: 'command', command: `node "${BIN}/zeichen-wache.mjs" --hook`, timeout: 30 }] } },
+  { event: 'PreToolUse', marke: 'zeichen-wache.mjs', eintrag: { matcher: 'Bash|PowerShell', hooks: [{ type: 'command', command: `node "${BIN}/zeichen-wache.mjs" --hook-befehl`, timeout: 10 }] } },
 ];
 const stamp = new Date().toISOString().slice(0, 10);
 

@@ -81,6 +81,8 @@ bin/
                                  node bin/tz-check.mjs --modul <pfad>; --rot = Gegenprobe
   code-wache.mjs                 sucht Zeit-, Doppel- und Rollenfehler (WEB §35): --alle | --geaendert,
                                  --streng, --rot = Selbstprobe; --hook = nach jedem Edit/Write (hook-eintragen.mjs)
+  zeichen-wache.mjs              Zeichen- und Syntaxfehler (WEB §36): --alle | --geaendert | --gestaged,
+                                 --rot = Selbstprobe; --hook nach Edit/Write, --hook-befehl vor Bash/PowerShell
   _wait.sh                       die Warte-Zeile am Ende jedes Skripts
                                  (`wait_for_key`) — Enter, ESC oder jede andere
                                  Taste schließt. Wird von allen dreien geladen,

@@ -1306,6 +1306,53 @@ Stellen beim Lesen nicht zuverlässig; ein Werkzeug, das nach jeder Änderung vo
 
 ---
 
+## §36 Zeichen und Syntax: vor jedem Lauf geprüft, nach jedem Schreiben gemeldet; entfernte Zeilen werden gezählt  [A/B]
+
+> **Verbindlich ab 2026-12-06**, bestellt vom User im Projekt myLangSite. Anlass: Der erste Lauf der zeichen-wache
+> fand in myLangSite 42 Fehler, darunter drei, die CSS still abschalteten: eine `}` an der falschen Stelle legte
+> rund 480 Zeilen CSS eine Woche lang in einen `@keyframes`-Block, ein Steuerzeichen `U+0001` und ein BOM mitten in
+> der Datei machten je die nächste Regel unwirksam (seit Mai). Kein Test war rot, weil CSS keinen Fehler wirft. Dazu
+> beim Bauen selbst: das Edit-Werkzeug schrieb die Escape-Schreibweise von U+FEFF als echtes unsichtbares Zeichen,
+> ein Heredoc schluckte einen Backslash. Gilt für jedes Projekt, auch Java.
+
+1. **Ein Werkzeug prüft, nicht das Auge:** `bin/zeichen-wache.mjs` dieses Repos, eingebunden über den Pfad, nie
+   kopiert. Es findet: kaputtes oder doppelt kodiertes UTF-8 (Windows-1252, „ä“ als A-Tilde + Zeichen), BOM wo er
+   bricht (JSON, Shell, YAML), `.ps1` mit Umlauten ohne BOM (PowerShell 5.1 liest ANSI), unsichtbare und
+   Richtungs-Zeichen, Steuerzeichen, einzelnes CR, CRLF in Shell-Skripten, geschützte Leerzeichen und typografische
+   Striche in Shell-Zeilen, Tabs in YAML — und Syntaxfehler: JS/MJS/CJS und `<script>` in HTML (fehlendes Komma,
+   Klammer), JSON, CSS-Klammern (auch `<style>`), Python, bash, PowerShell. Regeln und Grenzen stehen im Kopf des
+   Werkzeugs. Selbstprobe: `--rot`.
+2. **Vor jedem langen Lauf:** Prüfstand, Klicktest und Audit rufen die zeichen-wache **zuerst** (`--alle`, rund
+   10 s) und starten bei einem Fehler nicht. Der Commit-Haken prüft die vorgemerkten Dateien (`--gestaged`), die CI
+   prüft alles. Ein Lauf, der nach 20 Minuten an einem Komma bricht, hat 20 Minuten nichts geprüft.
+3. **Nach jedem Schreiben und vor jedem Befehl (Claude-Hooks, `bin/hook-eintragen.mjs`):**
+   `--hook` nach jedem Edit/Write meldet Fehler der Datei sofort; `--hook-befehl` vor jedem Bash-/PowerShell-Aufruf
+   führt einen Befehl mit kaputten Zeichen gar nicht erst aus (typografischer Strich als Option, typografische
+   Anführungszeichen außerhalb von `"…"`, unsichtbare Zeichen, `C:\…` ohne Anführungszeichen in bash, `&&` in
+   PowerShell 5.1). Gilt in jedem Ordner, ohne Zustimmung des Projekts. Auch grep-Muster laufen über diesen Weg.
+4. **Unsichtbare Zeichen im Code nur als Escape** (`\u` + vier Hex-Ziffern), nie roh. Wer mit einem Skript
+   Backslashes schreibt, legt das Skript per Write-Werkzeug als Datei an (kein Heredoc) und prüft das Ergebnis mit der
+   zeichen-wache. Das Edit-Werkzeug nicht für Text mit Escape-Folgen benutzen. Ein Skript, das Text einfügt, nimmt
+   `split(marke).join(neu)` oder eine Ersatz-Funktion, nie `replace(marke, text)`: `$'` und `$&` im Text sind dort
+   Sonderzeichen (beim Bauen dieser Regel fügte `$'\r'` den halben Dateirest ein zweites Mal ein).
+5. **Ein Zeichenfehler in CSS ist ein Verhaltensfehler.** Die Regel danach greift nicht. Beim Beheben zuerst prüfen,
+   ob die Regel je wirkte (im Browser, nicht durch Lesen): Wiederbeleben ändert das Aussehen. Hat der User das heutige
+   Aussehen gesehen und nicht beanstandet, wird die nie wirksame Regel entfernt statt wiederbelebt — Wiederbeleben ist
+   eine UI-Änderung (Mockup, §22 des Projekts). Wirkte sie bis zum Fehler, wird der Zustand davor hergestellt.
+6. **Ausnahmen** nur mit Grund in `zeichen-wache.allow.txt` (Archiv, erzeugte Dateien, absichtliche Beispiele).
+   Warnungen (BOM in HTML/JS/CSS, gemischte Zeilenenden) brechen nichts und bleiben sichtbar.
+7. **Entfernter Code wird gezählt und gemeldet.** Jede Antwort, in der Code gelöscht wurde, nennt die Zahl der
+   entfernten Zeilen (je Datei, wenn es mehrere sind), auch bei Totcode, Doppeln und Zeichenfehlern. Gemessen wird,
+   nicht geschätzt: `git diff --numstat` (Spalte „gelöscht“) oder der Bericht des Löschskripts. Die Zahl steht auch in
+   der progress-Datei und in der Commit-Nachricht. Ersetzte Zeilen zählen als entfernt und neu; „netto“ allein genügt
+   nicht. Grund: Der User will sehen, wie viel verschwindet — eine Löschung ohne Zahl wirkt kleiner, als sie ist.
+
+**Warum:** Zeichenfehler sind billig zu finden und teuer zu suchen: Die Meldung erscheint weit weg von der Ursache
+(„Unexpected token“ in einer anderen Datei, `$'\r': command not found`, eine Regel, die einfach nicht greift). Ein
+Werkzeug, das vorher läuft, nennt Datei:Zeile:Spalte, bevor jemand sucht.
+
+---
+
 ## Memo — Wertschätzung und Umgang miteinander (User 2026-10-14)
 
 Vom User wörtlich so gesagt und zum Festhalten gewünscht (hier sinngemäß gekürzt):

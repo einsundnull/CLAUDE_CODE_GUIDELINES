@@ -12,10 +12,11 @@ Quelle: dieses Repo, nie kopieren. Lädt über `~/.claude/CLAUDE.md`. Höchstens
 ## Orte und Grenzen
 
 - `Task_*.txt` (PD) und `progress_*.txt` liegen in `doc/`, nach jedem Schritt aktualisiert. Im Root nur `CLAUDE.md` und `WEITERMACHEN_PROMPT.txt`. Kein progress im Benutzerordner.
-- Arbeitsbereich = Projektordner, auch nicht „zum Vergleichen“ in einer Kopie. Keine rekursive Suche ohne Projektpfad. Ausnahme: Lesen in diesem Repo und was `doc/GUIDELINES.md` nennt. Geht es hinaus: vorher sagen.
+- Arbeitsbereich = Projektordner, keine Vergleichskopie. Keine rekursive Suche ohne Projektpfad. Ausnahme: Lesen in diesem Repo und was `doc/GUIDELINES.md` nennt. Geht es hinaus: vorher sagen.
 - Schlüssel nie in einem Repo: `C:\Users\pc\Documents\Schluessel-privat`.
-- Platte nicht zumüllen (`AUFRAEUMEN_UNIVERSAL.md` §A0): Zwischendateien ins scratchpad, keine Projektkopie, Werkzeug-Versionen teilen, Ausgaben begrenzen, über 500 MB melden.
+- Platte nicht zumüllen (AUFRAEUMEN §A0): scratchpad, keine Kopien, über 500 MB melden.
 - Größere Aufgabe (mehrere Schritte), Archivieren, Code-Audit, neues Skript: zuerst Skill `aufgaben-ablauf`.
+- Code gelöscht: Zahl der entfernten Zeilen nennen (`git diff --numstat`). Zeichen/Syntax: zeichen-wache (WEB §36).
 - Nur am Gerät Sichtbares heißt nie „funktioniert“: Liste (A1, A2 …: Taste/Klick, erwartete Beobachtung) in die progress-Datei. Jede Neuerung nennt Tasten oder Klicks zum Testen.
 
 ## Fragen und Anweisungen an den User
