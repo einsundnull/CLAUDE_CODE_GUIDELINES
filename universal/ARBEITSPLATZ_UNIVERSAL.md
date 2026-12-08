@@ -22,7 +22,7 @@
 
 | Was | Ort |
 |---|---|
-| **Konten-Register (eine Quelle)** | `C:\Users\pc\Documents\Phoenix Code\project-hub\projects.json` → `accounts` (Nummer, E-Mail, Chrome-Profil, Konfigurationsordner, aktiv) |
+| **Konten-Register (eine Quelle)** | `C:\Users\pc\Documents\Phoenix Code\project-hub\projects.json` → `accounts` (Nummer, Chrome-Profil, Konfigurationsordner, aktiv). E-Mails seit 2026-12-08 in `…\project-hub\bin\konten\emails.json`, weil `projects.json` online lesbar ist |
 | **Projekt-Register** | dieselbe Datei → `projects` (id, Name, Ordner, Startprompt) |
 | Eigenes Projekt (seit 2026-11-18) | id `konten` im Projekt-Register, Ordner `project-hub\bin\konten` mit CLAUDE.md |
 | **Wechsel-Werkzeug** | `C:\Users\pc\Documents\Phoenix Code\project-hub\bin\konten\konto.ps1` |
