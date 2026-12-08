@@ -12,7 +12,8 @@ Angelegt 2026-12-04 auf Wunsch des Users. Keine Regeldatei: die Regeln stehen in
 Welchen Prompt wofür:
 
 - Nach jeder PD: kein Prompt nötig, die Regel in Prompt_Handling.txt greift.
-- Gesamt-Audit ohne neue Werkzeuge: Muster aus `BISHERIGE_AUDIT_PROMPTS.md` 1.7/1.8 (Bug-Audit-Runden).
+- **Gesamt-Audit oder ein Thema, jedes Projekt: `universal/AUDIT_UNIVERSAL.md`** (seit 2026-12-08). `node bin/audit-profil.mjs --root <Projekt> --prompt`
+  scannt das Projekt und füllt den Prompt. Frühere Runden zum Nachlesen: `BISHERIGE_AUDIT_PROMPTS.md` 1.7/1.8.
 - Werkzeuge, CI, Befundliste und Wettlauf-Tests einrichten: `…_ANGEPASST.md`.
 
 Pflege: Ein neuer Audit-Prompt kommt mit Datum, Projekt, Quelle und Wortlaut in

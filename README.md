@@ -48,6 +48,10 @@ universal/
   PRUEFSTAND_UNIVERSAL.md        §S1–§S3: Prüfungen, die wirklich etwas prüfen (war einmal rot,
                                  Verhalten statt Quelltext, Zusagen statt Bestand).
                                  Geladen über den Claude-Skill ~/.claude/skills/pruefstand/
+  AUDIT_UNIVERSAL.md             §U1–§U5: Gesamt-Audit für jedes Projekt: scannen, passende Module wählen, Prompt, Abdeckung.
+                                 Geladen über Prompt_Handling.txt („GESAMT-AUDIT AUF ZURUF“)
+  audit/                         Fehlerkatalog (katalog-1.mjs für alle, katalog-2.mjs je nach Projektart), Werkzeuge,
+                                 Lern-Seite (seite.mjs, fehlerkatalog.css). Keine Projektnamen: die Seite ist öffentlich
   AUFRAEUMEN_UNIVERSAL.md        §A1–§A5: Laptop aufräumen (AppData, Caches, Android-SDK);
                                  sicher / nur nach Entscheidung / nie. Skript bin/laptop-aufraeumen.ps1.
                                  Geladen über den Claude-Skill ~/.claude/skills/laptop-aufraeumen/
@@ -81,6 +85,8 @@ bin/
                                  node bin/tz-check.mjs --modul <pfad>; --rot = Gegenprobe
   code-wache.mjs                 sucht Zeit-, Doppel- und Rollenfehler (WEB §35): --alle | --geaendert,
                                  --streng, --rot = Selbstprobe; --hook = nach jedem Edit/Write (hook-eintragen.mjs)
+  audit-profil.mjs               scannt ein Projekt und gibt den passenden Audit-Prompt aus (AUDIT_UNIVERSAL):
+                                 --root, --prompt, --module, --luecken, --check, --neu, --seite; Test: test-audit-profil.mjs
   zeichen-wache.mjs              Zeichen- und Syntaxfehler (WEB §36): --alle | --geaendert | --gestaged,
                                  --rot = Selbstprobe; --hook nach Edit/Write, --hook-befehl vor Bash/PowerShell
   _wait.sh                       die Warte-Zeile am Ende jedes Skripts

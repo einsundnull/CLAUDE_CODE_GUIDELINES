@@ -220,6 +220,10 @@ berührt hat, untersucht auf:
     seit 2026-11-25: Löschen hinterlässt einen Rest, Sperre überlebt das Löschen; jede
     kostenpflichtige Leistung hat einen Zahler und eine Grenze).
 
+GESAMT-AUDIT AUF ZURUF (seit 2026-12-08): Sagt der User „mach ein Audit“, „Gesamt-Audit“ oder „Audit Modul X“:
+universal/AUDIT_UNIVERSAL.md lesen, dann bin/audit-profil.mjs --root <Projekt> --prompt ausführen und diesem Prompt
+folgen. Der Scanner wählt die Module nach Projektart; was nur hier gilt, steht in <Projekt>/doc/audit/audit-projekt.json.
+
 LESE-AUDIT ALLER REGELN (seit 2026-11-14, WEB §31 Nr. 5): vor dem Start mit echten Nutzern
 und danach alle 10 abgeschlossenen PDs werden ALLE Lese- und Schreibregeln geprüft, nicht nur
 die berührten. Grund: das Audit nach der PD sieht eine nie geänderte Regel nie an.

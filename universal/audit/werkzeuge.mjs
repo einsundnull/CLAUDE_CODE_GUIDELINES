@@ -1,0 +1,26 @@
+// werkzeuge.mjs — Prüfwerkzeuge zum Fehlerkatalog. Quelle für den Prompt (audit-profil.mjs) und die Lern-Seite.
+// fuer: js | java | alle | web | firebase. Form: [Name, fuer, Was es macht, Findet, Findet NICHT, Module]
+export const WERKZEUGE = [
+    ['Testläufer des Projekts', 'alle', 'Ruft kleine Teile des Codes mit festen Eingaben auf und vergleicht das Ergebnis.', 'Rechenfehler, Grenzfälle, wiederkehrende alte Fehler', 'alles, woran beim Schreiben der Tests niemand gedacht hat', ['LOGIK', 'DATEN', 'TEST']],
+    ['Parallel-Tests (selbst geschrieben)', 'alle', 'Lösen denselben Vorgang mehrmals gleichzeitig aus und prüfen den Endzustand.', 'Wettläufe, doppelte Einträge, doppelte Buchungen', 'seltene Reihenfolgen, die im Test nicht vorkommen', ['GLEICH', 'GELD', 'DATEN']],
+    ['Lebenszyklus-Matrix (selbst geschrieben)', 'alle', 'Beendet eine Quelle auf jedem möglichen Weg und sucht nach übrigen Kopien.', 'verwaiste Daten, vergessenes Aufräumen', 'Wege, die in der Matrix fehlen', ['ZUSTAND', 'DIENST', 'DATENSCHUTZ']],
+    ['code-wache', 'js', 'Eigenes Werkzeug: sucht Zeit-Rechnung am falschen Ort, gleiche Funktionsnamen und kopierte Blöcke.', 'zweite Quelle für dieselbe Regel', 'Doppeltes mit anderem Aufbau', ['QUALI', 'ZEIT']],
+    ['zeichen-wache', 'alle', 'Eigenes Werkzeug: prüft Zeichen und Syntax vor jedem Lauf.', 'Zeichensalat, unsichtbare Zeichen, Syntaxfehler', 'Fehler in der Logik', ['DATEN', 'QUALI']],
+    ['ESLint', 'js', 'Liest den Code und meldet riskante Muster.', 'Unbenutztes, unsichere Aufrufe, fehlende Pakete', 'falsche Geschäftsregeln', ['QUALI', 'FEHLER', 'WEBSEC']],
+    ['TypeScript-Prüfung (tsc)', 'js', 'Prüft, ob Werte und Aufrufe zueinander passen, auch in normalem JavaScript.', 'Aufruf ins Leere, falsche Feldnamen', 'falsche Werte der richtigen Art', ['QUALI', 'LOGIK']],
+    ['jscpd', 'alle', 'Sucht kopierte Textstücke in allen Sprachen.', 'kopierten Code', 'gleiche Regel in anderen Worten', ['QUALI']],
+    ['knip', 'js', 'Vergleicht, was exportiert und was benutzt wird.', 'ungenutzte Dateien, Pakete und Exporte', 'Code, der nur scheinbar benutzt wird', ['QUALI', 'GEHEIM']],
+    ['Semgrep', 'alle', 'Vergleicht Code mit bekannten gefährlichen Mustern.', 'Einschleusen, unsichere Verschlüsselung, offene Weiterleitung', 'fehlende Rechte-Prüfung in deiner eigenen Logik', ['SERVER', 'WEBSEC', 'RECHTE']],
+    ['gitleaks', 'alle', 'Durchsucht die ganze Versionsgeschichte nach Schlüsseln.', 'Passwörter und Zugänge im Repo', 'Schlüssel ohne erkennbare Form', ['GEHEIM']],
+    ['npm audit, osv-scanner', 'js', 'Vergleichen deine Pakete mit Listen bekannter Schwachstellen.', 'Pakete mit bekannten Lücken', 'unbekannte Lücken, falsche Benutzung', ['GEHEIM']],
+    ['Playwright', 'web', 'Bedient die Seite wie ein Mensch, in mehreren Browser-Kernen und mit mehreren Geräten zugleich.', 'kaputte Abläufe, fehlende Live-Anzeige, Handy-Fehler', 'ob etwas schön oder verständlich ist', ['WEBUI', 'ZUSTAND', 'RECHTE']],
+    ['Lighthouse', 'web', 'Lädt eine Seite und misst Tempo, Zugänglichkeit und Grundregeln.', 'langsames Laden, Springen, fehlende Beschriftung', 'langsame Abläufe nach dem Laden', ['TEMPO', 'ZUGANG', 'WEBUI']],
+    ['axe', 'web', 'Prüft jede Ansicht auf Regeln der Barrierefreiheit, auch offene Fenster.', 'Kontrast, fehlende Namen, falsche Rollen', 'ob die Bedienung ohne Maus angenehm ist', ['ZUGANG']],
+    ['OWASP ZAP', 'web', 'Beobachtet oder greift eine laufende Testseite an wie ein Angreifer.', 'fehlende Schutz-Regeln, verräterische Antworten', 'Lücken hinter der Anmeldung, wenn sie nicht eingerichtet ist', ['WEBSEC', 'SERVER']],
+    ['Firebase-Emulator', 'firebase', 'Stellt Datenbank, Regeln und Functions auf dem eigenen Rechner nach.', 'zu weite Regeln, Fehler in Functions und Auslösern', 'Kosten, echte Wartezeiten, manche Eigenheiten der echten Datenbank', ['FIREBASE', 'RECHTE', 'GLEICH']],
+    ['Mutation Testing (Stryker, PIT)', 'alle', 'Baut absichtlich kleine Fehler ein und schaut, ob ein Test rot wird.', 'Tests, die nichts prüfen', 'fehlende Anforderungen. Läuft lange', ['TEST']],
+    ['Zufalls-Eingaben (fast-check, jqwik)', 'alle', 'Erfindet tausende Eingaben und prüft Regeln, die immer gelten müssen.', 'Grenzfälle, an die niemand dachte', 'Fehler, für die es keine feste Regel gibt', ['LOGIK', 'DATEN', 'GELD', 'ZEIT']],
+    ['SpotBugs, Error Prone', 'java', 'Suchen typische Java-Fehler im Code oder beim Übersetzen.', 'leere Werte, falsche Gleichheit, offene Ressourcen', 'falsche Geschäftsregeln', ['JAVA', 'LOGIK', 'FEHLER']],
+    ['PMD mit CPD', 'java', 'Prüft Stil und sucht kopierten Java-Code.', 'Doppeltes, zu lange Methoden', 'gleiche Regel in anderer Form', ['QUALI']],
+    ['Lasttest (k6)', 'web', 'Schickt viele Anfragen gleichzeitig an eine Testumgebung.', 'Engpässe, fehlende Grenzen', 'Fehler bei wenigen Nutzern. Nie gegen die Live-Seite', ['TEMPO', 'SERVER']],
+];

@@ -1,0 +1,49 @@
+/* fehlerkatalog.css — Stile der Lern-Seite (universal/audit/seite.mjs). Liegt neben der HTML-Datei. */
+:root { --grund: #f6f7f9; --flaeche: #ffffff; --text: #1a2230; --leise: #55606f; --linie: #d5dae1; --akzent: #1d5fa8;
+    --hoch: #a3200d; --hoch-g: #fdeae6; --mittel: #7a4b00; --mittel-g: #fdf1d8; --niedrig: #2f5d3a; --niedrig-g: #e6f3e8; }
+@media (prefers-color-scheme: dark) {
+    :root { --grund: #12161c; --flaeche: #1b212a; --text: #e8ecf1; --leise: #a9b4c1; --linie: #343d4a; --akzent: #8cbcf0;
+        --hoch: #ffb4a6; --hoch-g: #4a1b13; --mittel: #ffd58a; --mittel-g: #46320c; --niedrig: #a9dcb4; --niedrig-g: #1c3a24; }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--grund); color: var(--text); font: 1rem/1.55 system-ui, "Segoe UI", sans-serif; }
+header { padding: 2rem 1rem 1rem; max-width: 74rem; margin: 0 auto; }
+h1 { margin: 0 0 .25rem; font-size: 2rem; line-height: 1.2; }
+header p { margin: 0 0 1rem; max-width: 60ch; }
+.suche { display: flex; flex-wrap: wrap; gap: .5rem .75rem; align-items: center; }
+.suche input { flex: 1 1 16rem; min-width: 0; }
+.suche input, .suche select, .suche button { font: inherit; min-height: 2.75rem; padding: .4rem .75rem; color: var(--text); background: var(--flaeche); border: 1px solid var(--leise); border-radius: .4rem; }
+.suche button { cursor: pointer; }
+#treffer { min-height: 1.6rem; margin: .5rem 0 0; color: var(--leise); }
+:focus-visible { outline: 3px solid var(--akzent); outline-offset: 2px; }
+.spalten { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; max-width: 74rem; margin: 0 auto; padding: 0 1rem 6rem; }
+nav { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow: auto; padding: .5rem 0 1rem; }
+nav a { display: block; padding: .3rem .5rem; color: var(--text); text-decoration: none; border-radius: .3rem; font-size: .95rem; }
+nav a:hover { background: var(--flaeche); color: var(--akzent); }
+.nav-titel { margin: 1rem 0 .25rem; padding: 0 .5rem; font-size: .85rem; font-weight: 600; color: var(--leise); }
+h2 { margin: 2rem 0 .25rem; font-size: 1.35rem; line-height: 1.3; }
+.en { color: var(--leise); font-weight: 400; font-size: .9em; }
+.kern { margin: 0 0 .75rem; max-width: 65ch; }
+.karte { background: var(--flaeche); border: 1px solid var(--linie); border-bottom-width: 0; }
+.karte:last-of-type { border-bottom-width: 1px; }
+.karte summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; padding: .7rem 1rem; cursor: pointer; list-style: none; }
+.karte summary::-webkit-details-marker { display: none; }
+.karte summary:hover .name { color: var(--akzent); }
+.karte .name { font-weight: 600; }
+.karte .en { grid-column: 1; }
+.schwere { grid-column: 2; grid-row: 1 / span 2; align-self: center; padding: .1rem .5rem; border-radius: .3rem; font-size: .8rem; font-weight: 600; }
+.s-hoch { color: var(--hoch); background: var(--hoch-g); } .s-mittel { color: var(--mittel); background: var(--mittel-g); } .s-niedrig { color: var(--niedrig); background: var(--niedrig-g); }
+.was { margin: 0; padding: 0 1rem; max-width: 68ch; }
+dl { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: .4rem 1rem; margin: .75rem 0 0; padding: 0 1rem; max-width: 60rem; }
+dt { font-weight: 600; } dd { margin: 0; }
+.id { margin: .5rem 0 0; padding: 0 1rem .8rem; color: var(--leise); font-size: .85rem; }
+.tabelle { overflow-x: auto; } table { border-collapse: collapse; min-width: 44rem; width: 100%; background: var(--flaeche); }
+th, td { padding: .6rem .75rem; text-align: left; vertical-align: top; border: 1px solid var(--linie); }
+@media (max-width: 52rem) {
+    .spalten { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    nav { position: static; max-height: 13rem; border: 1px solid var(--linie); background: var(--flaeche); }
+    dl { grid-template-columns: minmax(0, 1fr); gap: .1rem; } dd { margin-bottom: .5rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
