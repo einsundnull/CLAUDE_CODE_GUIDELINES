@@ -2,7 +2,7 @@
 # Format:  Name | WEB oder JAVA | absoluter Windows-Pfad
 # Wird von bin/check-projects.sh gelesen. Zeilen mit # sind Kommentar.
 #
-# Stand: 2026-12-07 (textProcessor neu)
+# Stand: 2026-12-08 (SchnarchDetektor neu)
 
 DGZFP                 | WEB  | C:\Users\pc\Desktop\DGZFP
 GameLoop2             | JAVA | C:\Users\pc\eclipse-workspace\GameLoop2
@@ -10,6 +10,7 @@ German                | WEB  | C:\Users\pc\Documents\Phoenix Code\German
 myLangSite            | WEB  | C:\Users\pc\Documents\Phoenix Code\myLangSite
 nback                 | WEB  | C:\Users\pc\Documents\Phoenix Code\nback
 Ringmenue             | WEB  | C:\Users\pc\Documents\Phoenix Code\German\Related Projekts\Ringmenü
+SchnarchDetektor      | WEB  | C:\Users\pc\Documents\Phoenix Code\SchnarchDetektor
 SpriteRigEditorClaude | JAVA | C:\Users\pc\eclipse-workspace\SpriteRigEditorClaude
 textProcessor         | WEB  | C:\Users\pc\Documents\Phoenix Code\textProcessor
 WingsOfFury          | WEB  | C:\Users\pc\Documents\Phoenix Code\WingsOfFury
