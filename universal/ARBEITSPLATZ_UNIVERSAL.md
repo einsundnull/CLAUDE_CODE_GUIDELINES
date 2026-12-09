@@ -1,7 +1,7 @@
 # ARBEITSPLATZ_UNIVERSAL — Konten, Werkzeuge und Orte (gilt in jeder Sitzung, geladen bei Bedarf)
 
 > **QUELLE:** `CLAUDE_CODE_GUIDELINES/universal/ARBEITSPLATZ_UNIVERSAL.md` (DIES IST DIE QUELLE)
-> **STAND:** 2026-11-06 (lädt als Skill statt in jeder Sitzung); 2026-11-06 (§A5 Benutzerordner und Schlüssel); davor 2026-10-24 (NEU: Kategorie „Arbeitsplatz“ — Konto wechseln auf Zuruf, auch vom Telefon)
+> **STAND:** 2026-12-09 (§A6 Sitzung im Projektordner, Menü „Claude-Projekt starten“); 2026-11-06 (lädt als Skill statt in jeder Sitzung); 2026-11-06 (§A5 Benutzerordner und Schlüssel); davor 2026-10-24 (NEU: Kategorie „Arbeitsplatz“ — Konto wechseln auf Zuruf, auch vom Telefon)
 >
 > **Diese Datei zielt nicht auf ein Projekt**, sondern auf den Arbeitsplatz des Users:
 > welche Claude-Konten es gibt, wo die Werkzeuge liegen und wie Claude auf Zuruf
@@ -28,6 +28,7 @@
 | **Wechsel-Werkzeug** | `C:\Users\pc\Documents\Phoenix Code\project-hub\bin\konten\konto.ps1` |
 | Autostart ein / aus | `…\project-hub\bin\konten\autostart-ein.ps1` / `autostart-aus.ps1` |
 | Wächter (seit 2026-11-18) | `…\project-hub\bin\konten\waechter.ps1 ein / aus / status` — geplante Aufgabe „Claude-Konten-Waechter“, alle 10 min und bei der Anmeldung `konto.ps1 alle`: startet jeden fehlenden Server neu. Fängt keinen Server, dessen Prozess lebt, aber die Verbindung verloren hat. |
+| **Projekt am Laptop starten** (seit 2026-12-09) | Desktop „Claude-Projekt starten“ → `…\project-hub\bin\konten\projekt-starten.ps1` (Menü: Projekt, Konto) → `konto.ps1 sitzung N <projekt>`. Siehe §A6 |
 | **Fenster für den User** (statt Befehle) | `…\project-hub\bin\konten\konto-ui.ps1`, Verknüpfung „Claude-Konten“ auf dem Desktop. Am Laptop verweist Claude auf das Fenster, nicht auf Befehle. |
 | Konto-Seite für das Telefon | project-hub-Website https://project.easy-lang.com (Abschnitt „Account wechseln“), Quelle `project-hub/index.html` + `js/app.js` |
 | Startprompts je Projekt | dieselbe Website, Knopf auf der Projektkarte; erzeugt von `project-hub/bin/startprompts.mjs` aus dem Register, nie von Hand ändern |
@@ -110,6 +111,25 @@ Anmelden und Vertrauen bestätigt immer der User.
 
 ---
 
+## §A6 Sitzung immer im Projektordner starten  [B]
+
+Bestellt vom User am 2026-12-09: *„Wie kann ich dieses und andere Projekte so starten, dass die Hooks immer laufen?“*
+
+1. **Warum:** Claude Code lädt `<Projekt>\CLAUDE.md` und `<Projekt>\.claude\settings.json` (Hooks, Rechte)
+   nur aus dem Ordner, in dem die Sitzung startet. Ein `cd` mitten in der Sitzung lädt nichts nach.
+   Globale Hooks (`~/.claude/settings.json`) laufen immer.
+2. **Am Laptop:** Desktop „Claude-Projekt starten“ → Projekt wählen → Konto wählen (Enter = Konto 1).
+   Ein Fenster öffnet Claude im Projektordner, der Startprompt aus dem Register ist die erste Nachricht.
+   Ohne Menü: `konto.ps1 sitzung N <projekt>`.
+3. **Vom Telefon:** Die Server aus §A2 starten schon im Projektordner (`Invoke-Start`). Der Ordner gilt
+   für die ganze Sitzung; anderes Projekt = Server mit diesem Projekt neu starten (`konto.ps1 stop N`, `start N <projekt>`).
+4. **Meldet der Hook beim Start „außerhalb eines Projekts“:** Claude sagt dem User, dass die Projekt-Hooks
+   fehlen, und empfiehlt den Neustart über Punkt 2, bevor Code geändert wird.
+5. **Ein Ort:** Projekte, Ordner und Startprompts stehen nur im Register (§A1). Menü, Hook
+   (`bin/hooks/session-start.mjs`) und `startprompts.mjs` lesen es; nichts davon hat eine eigene Liste.
+
+---
+
 ## §A5 Pflege  [B]
 
 - Ändert sich der Ablauf, wird **diese Datei** geändert (Repo CLAUDE_CODE_GUIDELINES),
@@ -118,5 +138,7 @@ Anmelden und Vertrauen bestätigt immer der User.
   Chrome-Profil?
 - Was ein Konto kann, steht nur im Register — kein zweites Verzeichnis der Konten
   (keine Liste der E-Mails in CLAUDE.md, Gedächtnis oder Projekten).
+- Neues Projekt: Karte im Register mit `localPath` und `startPrompt` genügt. Hub-Startprompt, Menü „Claude-Projekt
+  starten“ und Warnung beim Sitzungsstart lesen alle dasselbe Register (§A6).
 - Der Benutzerordner `C:\Users\pc` ist kein Git-Repo. Schlüssel liegen in keinem Repo-Ordner, sondern in
   `C:\Users\pc\Documents\Schluessel-privat` (Prompt_Handling: SCHLÜSSEL UND SPERRLISTE).

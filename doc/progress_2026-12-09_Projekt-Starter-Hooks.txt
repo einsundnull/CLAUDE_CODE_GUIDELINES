@@ -1,0 +1,46 @@
+progress_2026-12-09_Projekt-Starter-Hooks.txt
+==============================================
+Kategorie: [ST] (eine Sitzung, kein PD nötig)
+
+PROMPT (User 2026-12-09)
+  „Wie kann ich dieses und andere Projekte so starten, dass die Hooks immer laufen?“
+  Danach: „1 ja, Und bitte die Spezifischen und universellen Guidelines, sowie das Projekt-hub
+  updaten, damit alles auf ein und dem selben Stand ist und immer weiß, was zu tun ist.“
+  „1 ja“ antwortet auf die Frage nach einer Startdatei. Gewählt: EIN Menü statt einer .bat je Projekt.
+  Grund: Bei 13 Projekten würden 13 Dateien den Desktop füllen, und jedes neue Projekt bräuchte eine neue Datei.
+
+BEFUND
+  - Claude Code lädt Projekt-CLAUDE.md und <Projekt>\.claude\settings.json (Hooks) nur beim Start im Ordner.
+  - Die Sitzung lief in C:\Users\pc. Der SessionStart-Hook hat gewarnt, nannte aber keinen Weg.
+  - Eigene Hooks hat nur WingsOfFury. textProcessor hat keinen .claude-Ordner.
+  - Die Remote-Control-Server (Telefon) starten schon im Projektordner (konto.ps1 Invoke-Start).
+
+GEMACHT
+  [1] project-hub/bin/konten/konto.ps1: neuer Befehl „sitzung N <projekt>“ öffnet ein Fenster
+      im Projektordner. Der Startprompt aus dem Register ist die erste Nachricht.
+  [2] project-hub/bin/konten/projekt-starten.ps1 (UTF-8 mit BOM, CRLF) + Claude-Projekt-starten.bat:
+      Menü mit Projekt und Konto, Enter = 1. Desktop-Verknüpfung „Claude-Projekt starten“ angelegt.
+  [3] bin/hooks/session-start.mjs: Warnung nennt jetzt den Weg (Desktop „Claude-Projekt starten“, §A6).
+  [4] project-hub/bin/startprompts.mjs: neue Zeile im Prompt; alle 13 prompts/*.txt neu geschrieben.
+  [5] universal/ARBEITSPLATZ_UNIVERSAL.md: §A1 Zeile, neuer §A6, §A5 Punkt „neues Projekt“.
+  [6] project-hub/bin/konten/CLAUDE.md: Dateitabelle ergänzt.
+  KERN.md NICHT geändert: 4091 von 4096 Bytes, kein Platz. Die Regel lädt über Hook und Skill konto-wechseln.
+
+GEPRÜFT (von Claude)
+  - Parser: konto.ps1 und projekt-starten.ps1 ohne Fehler.
+  - konto.ps1 sitzung 1 konten: claude.exe lief mit dem Prompt als Argument, Umlaute korrekt.
+    Prozessbaum der Testsitzung danach beendet (PID 12012, nur dieser).
+  - Hook: Benutzerordner → Warnung mit neuem Text; textProcessor-Ordner → keine Ausgabe.
+  - check-projects.sh: alle Startprompts „gleich“. Die 19 offenen Punkte sind alt (Größen, LEISTUNG, DGZFP).
+
+AM GERÄT ZU PRÜFEN (User)
+  A1  Doppelklick auf Desktop „Claude-Projekt starten“ → Liste mit 13 Projekten erscheint.
+  A2  Nummer von textProcessor eingeben, Enter, dann Enter (Konto 1) → Menü schließt sich,
+      ein neues Fenster „Claude Konto 1 - …“ öffnet sich, Claude beginnt mit „weiter“.
+  A3  In dieser neuen Sitzung erscheint KEINE Meldung „außerhalb eines Projekts“.
+  A4  Eine falsche Eingabe (z. B. 99) → Hinweis „Bitte eine Zahl von 1 bis 13“, Menü fragt erneut.
+
+NICHT GEMACHT
+  - Kein Knopf im Fenster „Claude-Konten“: das Fenster bleibt für die Telefon-Server zuständig.
+  - Kein Push (project-hub, Guidelines): erst auf Zuruf. Im Hub liegt eine fremde Änderung an js/app.js,
+    im Guidelines-Repo an universal/Prompt_Handling.txt; beide nicht angefasst.

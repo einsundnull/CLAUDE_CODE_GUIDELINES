@@ -35,8 +35,8 @@ try {
   const shown = [];
   const context = [];
   if (outsideProject(cwd, projectPaths(), homedir())) {
-    shown.push(`Diese Sitzung läuft außerhalb eines Projekts (${cwd}). Regeln und Sperren eines Projekts gelten nur beim Start in seinem Ordner.`);
-    context.push('Die Sitzung läuft außerhalb eines Projektordners. Betrifft die Aufgabe ein Projekt: zuerst seine CLAUDE.md mit dem Read-Werkzeug lesen und dem User sagen, dass die Hooks dieses Projekts in dieser Sitzung nicht laufen.');
+    shown.push(`Diese Sitzung läuft außerhalb eines Projekts (${cwd}). Regeln, Sperren und Hooks eines Projekts gelten nur beim Start in seinem Ordner. Richtig starten: Desktop „Claude-Projekt starten“.`);
+    context.push('Die Sitzung läuft außerhalb eines Projektordners. Betrifft die Aufgabe ein Projekt: zuerst seine CLAUDE.md mit dem Read-Werkzeug lesen und dem User sagen, dass die Hooks dieses Projekts in dieser Sitzung nicht laufen. Empfehlen: Sitzung beenden und über die Desktop-Verknüpfung „Claude-Projekt starten“ neu öffnen (ARBEITSPLATZ §A6).');
   }
   const free = freeGb(cwd);
   if (free !== null && free < MIN_FREE_GB) {
