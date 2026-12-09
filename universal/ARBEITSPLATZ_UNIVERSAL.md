@@ -27,7 +27,7 @@
 | Eigenes Projekt (seit 2026-11-18) | id `konten` im Projekt-Register, Ordner `project-hub\bin\konten` mit CLAUDE.md |
 | **Wechsel-Werkzeug** | `C:\Users\pc\Documents\Phoenix Code\project-hub\bin\konten\konto.ps1` |
 | Autostart ein / aus | `…\project-hub\bin\konten\autostart-ein.ps1` / `autostart-aus.ps1` |
-| Wächter (seit 2026-11-18) | `…\project-hub\bin\konten\waechter.ps1 ein / aus / status` — geplante Aufgabe „Claude-Konten-Waechter“, alle 10 min und bei der Anmeldung `konto.ps1 alle`: startet jeden fehlenden Server neu. Fängt keinen Server, dessen Prozess lebt, aber die Verbindung verloren hat. |
+| Wächter (seit 2026-11-18) | `…\project-hub\bin\konten\waechter.ps1 ein / aus / status` — geplante Aufgabe „Claude-Konten-Waechter“, alle 10 min und bei der Anmeldung `konto.ps1 alle`: startet jeden fehlenden Server neu. Seit 2026-12-09: schließt zuerst ein Fenster ohne claude und versucht es höchstens alle 30 min (vorher stapelten sich Fenster, wenn ein Konto keine Fernsteuerung hat). Fängt keinen Server, dessen Prozess lebt, aber die Verbindung verloren hat. |
 | **Projekt am Laptop starten** (seit 2026-12-09) | Desktop „Claude-Projekt starten“ → `…\project-hub\bin\konten\projekt-starten.ps1` (Menü: Projekt, Konto) → `konto.ps1 sitzung N <projekt>`. Siehe §A6 |
 | **Fenster für den User** (statt Befehle) | `…\project-hub\bin\konten\konto-ui.ps1`, Verknüpfung „Claude-Konten“ auf dem Desktop. Am Laptop verweist Claude auf das Fenster, nicht auf Befehle. |
 | Konto-Seite für das Telefon | project-hub-Website https://project.easy-lang.com (Abschnitt „Account wechseln“), Quelle `project-hub/index.html` + `js/app.js` |
@@ -35,6 +35,7 @@
 | Hauptordner von Claude Code | `C:\Users\pc\.claude` (= Konto 1). Weitere Konten: `C:\Users\pc\.claude-konto<N>` |
 | Globale Anweisungen | `C:\Users\pc\.claude\CLAUDE.md` (die anderen Konten verweisen per `@~/.claude/CLAUDE.md` darauf); sie lädt `universal/KERN.md` |
 | Laufende Server | PID-Dateien `C:\Users\pc\.claude\konten\konto<N>.pid` |
+| Server und Emulatoren mit Kennung (seit 2026-12-09) | `…\CLAUDE_CODE_GUIDELINES\bin\dienste.mjs status` / `aufraeumen`, Einträge in `C:\Users\pc\.claude\dienste\`. Siehe §A7 |
 | Chrome | `C:\Program Files\Google\Chrome\Application\chrome.exe`, Profile in `%LOCALAPPDATA%\Google\Chrome\User Data\<Profil>` |
 | Watchdog (WLAN) | `C:\Users\pc\Documents\CLAUDE_CODE_GUIDELINES\watchdog\` (Befehle im Projekt-Register → `watchdogs`). Autostart = geplante Aufgabe „WLAN-Watchdog“ (`register-autostart.bat`, Admin); im Fenster „Claude-Konten“ als Häkchen |
 
@@ -127,6 +128,28 @@ Bestellt vom User am 2026-12-09: *„Wie kann ich dieses und andere Projekte so 
    fehlen, und empfiehlt den Neustart über Punkt 2, bevor Code geändert wird.
 5. **Ein Ort:** Projekte, Ordner und Startprompts stehen nur im Register (§A1). Menü, Hook
    (`bin/hooks/session-start.mjs`) und `startprompts.mjs` lesen es; nichts davon hat eine eigene Liste.
+
+---
+
+## §A7 Server und Emulatoren mit Kennung  [B]
+
+Grund (User 2026-12-09): Verwaiste Emulatoren und Server liefen stundenlang weiter, bremsten Klicktests und
+kosteten Zeit und Token. Niemand sah, zu welchem Projekt sie gehörten.
+
+1. **Jeder Server und Emulator, den ein Skript oder Claude startet, bekommt eine Kennung**:
+   `node C:/Users/pc/Documents/CLAUDE_CODE_GUIDELINES/bin/dienste.mjs anmelden --kennung <projekt>/<name>
+   --projekt <projekt> --zweck "<text>" --pid <n> [--port a,b] [--besitzer sitzung|<pid>] [--stopp "<befehl>"]`.
+   Besitzer `sitzung` (Standard) = die Claude-Sitzung darüber; eine PID = der Lauf, der ihn braucht.
+   Beim geordneten Beenden: `abmelden --kennung …`. Projekte rufen das aus ihren Start-Skripten auf
+   (myLangSite: `bin/dienst-kennung.mjs`).
+2. **Nachsehen**: `dienste.mjs status` — je Eintrag lebt / verwaist (Besitzer tot) / tot, dazu bekannte
+   Dienste ohne Kennung (Firebase-Emulatoren, Functions-Laufzeit, Testserver, Android-Emulator).
+3. **Aufräumen** läuft bei jedem Sitzungsstart von selbst (SessionStart-Hook, im Hintergrund):
+   verwaiste Einträge werden samt Unterprozessen beendet, tote Einträge entfernt, bekannte Dienste ohne
+   Kennung mit totem Elternprozess beendet. Android-Emulatoren ohne Kennung werden nur angezeigt.
+   Von Hand: `dienste.mjs aufraeumen [--trocken]`. Protokoll: `C:\Users\pc\.claude\dienste\aufraeumen.log`.
+4. Ein Server, den Claude von Hand startet (z. B. Vorschau-Server), wird angemeldet oder am Ende der Aufgabe beendet.
+5. PIDs werden mit Startzeit gespeichert: Eine nach einem Neustart neu vergebene PID gilt als tot, nie als „lebt“.
 
 ---
 

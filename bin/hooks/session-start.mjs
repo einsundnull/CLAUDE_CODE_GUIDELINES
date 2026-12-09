@@ -3,9 +3,11 @@
 // bekam sie erst am Ende der Arbeit (WingsOfFury 2026-11-06).
 // Die Projektorte stehen im Register project-hub/projects.json (eine Quelle). Fehlt es, zählt nur der Benutzerordner.
 // Tut NICHT: den Start verhindern oder den Ordner wechseln. Ein Fehler bleibt still, eine Warnung darf keine Sitzung stören.
+import { spawn } from 'node:child_process';
 import { readFileSync, statfsSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { resolve, sep } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const REGISTER = 'C:/Users/pc/Documents/Phoenix Code/project-hub/projects.json';
 const norm = (p) => resolve(p).toLowerCase();
@@ -28,6 +30,13 @@ const MIN_FREE_GB = 20;
 export function freeGb(cwd) {
   try { const s = statfsSync(cwd); return (s.bavail * s.bsize) / 1024 ** 3; } catch { return null; }
 }
+
+// Dritte Aufgabe (2026-12-09, ARBEITSPLATZ §A7): Server und Emulatoren aufräumen, deren Besitzer tot ist.
+// Läuft abgekoppelt im Hintergrund (die Prozessliste braucht ~2 s); Taten stehen in ~/.claude/dienste/aufraeumen.log.
+try {
+  const tool = join(dirname(fileURLToPath(import.meta.url)), '..', 'dienste.mjs');
+  spawn(process.execPath, [tool, 'aufraeumen', '--still'], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+} catch { /* siehe Kopf */ }
 
 try {
   const input = JSON.parse(readFileSync(0, 'utf8') || '{}');
