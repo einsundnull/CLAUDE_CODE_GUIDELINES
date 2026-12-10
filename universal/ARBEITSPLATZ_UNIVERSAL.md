@@ -1,7 +1,7 @@
 # ARBEITSPLATZ_UNIVERSAL — Konten, Werkzeuge und Orte (gilt in jeder Sitzung, geladen bei Bedarf)
 
 > **QUELLE:** `CLAUDE_CODE_GUIDELINES/universal/ARBEITSPLATZ_UNIVERSAL.md` (DIES IST DIE QUELLE)
-> **STAND:** 2026-12-09 (§A6 Sitzung im Projektordner, Menü „Claude-Projekt starten“); 2026-11-06 (lädt als Skill statt in jeder Sitzung); 2026-11-06 (§A5 Benutzerordner und Schlüssel); davor 2026-10-24 (NEU: Kategorie „Arbeitsplatz“ — Konto wechseln auf Zuruf, auch vom Telefon)
+> **STAND:** 2026-12-10 (§A8 langer Testlauf: Speicher, Fragen, Blöcke); 2026-12-09 (§A6 Sitzung im Projektordner, Menü „Claude-Projekt starten“); 2026-11-06 (lädt als Skill statt in jeder Sitzung); 2026-11-06 (§A5 Benutzerordner und Schlüssel); davor 2026-10-24 (NEU: Kategorie „Arbeitsplatz“ — Konto wechseln auf Zuruf, auch vom Telefon)
 >
 > **Diese Datei zielt nicht auf ein Projekt**, sondern auf den Arbeitsplatz des Users:
 > welche Claude-Konten es gibt, wo die Werkzeuge liegen und wie Claude auf Zuruf
@@ -150,6 +150,32 @@ kosteten Zeit und Token. Niemand sah, zu welchem Projekt sie gehörten.
    Von Hand: `dienste.mjs aufraeumen [--trocken]`. Protokoll: `C:\Users\pc\.claude\dienste\aufraeumen.log`.
 4. Ein Server, den Claude von Hand startet (z. B. Vorschau-Server), wird angemeldet oder am Ende der Aufgabe beendet.
 5. PIDs werden mit Startzeit gespeichert: Eine nach einem Neustart neu vergebene PID gilt als tot, nie als „lebt“.
+
+---
+
+## §A8 Langer Testlauf: Speicher frei machen, in Blöcken laufen  [B]
+
+Grund (User 2026-12-10): Ein WebKit-Klicktest über alle Abläufe brach wegen Speichermangel ab; ein Test darf
+deshalb nie ausgelassen werden. Testläufe sollen nicht ewig laufen. **Prozesse beendet Claude nur nach Frage.**
+
+1. **Vorher messen**: freier RAM, Auslagerungsdatei, freier Platz auf C:, die 30 größten Prozesse
+   (`Get-Process | Group-Object ProcessName`, Summe WorkingSet64). Werte in die progress-Datei.
+2. **Fragen, was beendet werden darf** — einzeln je Gruppe, mit Größe und Startzeit: alte Beobachter
+   (`tail -f`, `grep --line-buffered`), WSL (`wsl --shutdown`), Browser im Hintergrund (Edge, Chrome),
+   andere Claude-Sitzungen, liegen gebliebene Emulatoren/Server. **Ohne Ja wird kein Prozess beendet, den der
+   Lauf nicht selbst gestartet hat.** Default in der Frage: „bleibt an“.
+3. **Die eigene Sitzung nie anbieten**: vorher die Elternkette des eigenen Shell-Prozesses lesen
+   (`$PID` → ParentProcessId bis claude.exe). Die Remote-Control-Sitzung (`claude remote-control`) ist die
+   Leitung zum Telefon und wird nie angeboten.
+4. **Virenschutz**: Ausnahme nur für den Browser-Ordner des Testwerkzeugs (z. B. `%LOCALAPPDATA%\ms-playwright`),
+   nach Ja des Users; braucht ein Admin-Fenster (`Start-Process -Verb RunAs`). Bestätigt über das Defender-
+   Ereignis 5007, weil `Get-MpPreference` ohne Admin die Ausnahmen nicht zeigt.
+5. **In Blöcken laufen** statt eines Gesamtlaufs: je Block höchstens ~10 Abläufe in einem eigenen Prozess,
+   Dienste dazwischen behalten. Nach jedem Block Browser-Reste des Laufs zählen und beenden (die gehören dem
+   Lauf, keine Frage nötig) und freien RAM ins Protokoll. Ausgabe in eine Datei, Lauf im Hintergrund.
+6. **Zeitgrenze**: jeder Ablauf hat einen Wächter; ein Block, der doppelt so lange braucht wie gemessen, wird
+   abgebrochen, als rot protokolliert, der nächste Block läuft weiter. Am Ende die behaltenen Dienste beenden.
+7. Projektwerte (Blockgröße, Befehle, gemessene Dauer) stehen in der Projekt-GUIDELINES, nicht hier.
 
 ---
 

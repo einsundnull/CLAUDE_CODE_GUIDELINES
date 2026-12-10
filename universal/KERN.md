@@ -15,7 +15,7 @@ Quelle: dieses Repo, nie kopieren. Lädt über `~/.claude/CLAUDE.md`. Höchstens
 - Arbeitsbereich = Projektordner, keine Vergleichskopie. Keine rekursive Suche ohne Projektpfad. Ausnahme: Lesen in diesem Repo und was `doc/GUIDELINES.md` nennt. Geht es hinaus: vorher sagen.
 - Schlüssel nie in einem Repo: `C:\Users\pc\Documents\Schluessel-privat`.
 - Platte nicht zumüllen (AUFRAEUMEN §A0): scratchpad, keine Kopien, über 500 MB melden.
-- Server und Emulatoren nur mit Kennung starten, tote beenden (ARBEITSPLATZ §A7).
+- Dienste mit Kennung (ARBEITSPLATZ §A7); langer Test §A8: beenden nur nach Frage.
 - Größere Aufgabe (mehrere Schritte), Archivieren, Code-Audit, neues Skript: zuerst Skill `aufgaben-ablauf`.
 - Code gelöscht: Zahl der entfernten Zeilen nennen (`git diff --numstat`). Zeichen/Syntax: zeichen-wache (WEB §36).
 - Nur am Gerät Sichtbares heißt nie „funktioniert“: Liste (A1, A2 …: Taste/Klick, erwartete Beobachtung) in die progress-Datei. Jede Neuerung nennt Tasten oder Klicks zum Testen.
