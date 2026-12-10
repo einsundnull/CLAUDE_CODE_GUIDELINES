@@ -1291,6 +1291,7 @@ wo niemand testet. Deshalb eine Stelle, alle Fälle und ein Test, der sie findet
 | D1 | gleicher Funktionsname in mehreren Dateien | eine Quelle; dünne Weiterleitung zählt nicht |
 | D2 | gleicher Körper (Namen umbenannt) | in die Quelle ziehen |
 | D3 | kopierter Block ab 70 Token | Baustein bilden |
+| D4 | Rollen-Paar (Name gleich bis auf die Rolle) über 30 % gleich; D1–D4 lesen auch `<script>` in HTML-Seiten | ein Baustein für beide Rollen, Unterschied als Einstellung |
 | R1 | feste Rolle als Rückfall/Vorgabe | Rolle vorher an der einen Stelle klären |
 | R2 | Rolle direkt aus dem Speicher | Rollen-Quelle des Projekts |
 | R3 | `? 'teachers' : 'students'` von Hand | eine Funktion Rolle → Sammlung |

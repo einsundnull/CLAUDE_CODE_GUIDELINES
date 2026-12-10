@@ -25,6 +25,9 @@
 //   D1 gleicher Funktionsname in mehreren Dateien (Modul-Ebene/export oder Fachwort im Namen)
 //   D2 gleicher Funktionskörper (Namen umbenannt) an mehreren Stellen
 //   D3 kopierter Block ab --fenster Token (Vorgabe 70) in zwei Dateien
+//   D4 Rollen-Paar (Dateiname gleich bis auf die Rolle, z. B. student-wallet.html ↔ teacher-wallet.html) zu mehr als
+//      paarAnteil (Vorgabe 30 %) gleich → Kopie, die auseinanderläuft; ein Baustein für beide (seit 2026-12-10)
+//   D1–D4 lesen auch <script>-Blöcke der HTML-Seiten (Ordner aus vertragHtml, nicht rekursiv)
 //   R1 feste Rolle als Rückfall/Vorgabe (|| 'teacher', role = 'auto' …)
 //   R2 Rolle direkt aus dem Speicher (localStorage.getItem('role')) statt aus der Rollen-Quelle
 //   R3 Sammlung aus der Rolle von Hand gewählt (? 'teachers' : 'students', `${role}s`)
@@ -123,7 +126,8 @@ const VORGABE = {
   d1Ignorieren: ['constructor', 'init', 'initialize', 'render', 'destroy', 'cleanup', 'show', 'hide', 'open', 'close',
     'toggle', 'update', 'refresh', 'load', 'reset', 'setup', 'handleClick', 'onClick', 'escapeHtml', 't'],
   d2MinToken: 30, fenster: 70, aus: [], muster: [],
-  vertragHtml: ['.'], vertragSender: [],   // V: HTML-Seiten (Ordner, nicht rekursiv) voll mit; Ordner, die nur als Sender zählen
+  vertragHtml: ['.'], vertragSender: [],   // V und D: HTML-Seiten (Ordner, nicht rekursiv) voll mit; Ordner, die nur als Sender zählen
+  paarAnteil: 0.3, paarFenster: 20, paarMinToken: 60,   // D4: Anteil gleicher Token im kleineren Teil des Rollen-Paars
 };
 function ladeKonfig(root) {
   const f = path.join(root, 'code-wache.json');
@@ -243,6 +247,7 @@ function funktionen(tokens) {
     if (paren === -2) b = k + 4; else { const c = matchClose(paren, '(', ')'); if (c < 0) continue; b = arrow ? c + 2 : c + 1; }
     if (!tokens[b] || tokens[b].v !== '{') continue;
     const e = matchClose(b, '{', '}'); if (e < 0) continue;
+    if (res.some((r) => r.body[0] === b)) continue; // x = function x() {…}: ein Körper, nicht zwei
     const vor = tokens.slice(Math.max(0, k - 3), k).map((x) => x.v);
     let weiter = false; for (let j = b; j < e; j++) if (tokens[j].v === name && tokens[j - 1].v === '.' && tokens[j + 1] && tokens[j + 1].v === '(') { weiter = true; break; }
     res.push({ name, line: t.l, top: depth === 0 || vor.includes('export'), body: [b, e], weiter: weiter && e - b < 40 });
@@ -324,6 +329,34 @@ function doppelFunde(index, cfg, betroffen) {
     }
   });
   funde.push(...paare.values());
+  funde.push(...paarFunde(index, cfg, betroffen));
+  return funde;
+}
+/**
+ * D4 Rollen-Paar: Dateien, deren Pfad sich nur im Rollenwort unterscheidet (cfg.rollen, auch Mehrzahl), werden
+ * verglichen. Anteil = Token des kleineren Teils, die in einem gleichen Fenster (Klon-Form, paarFenster Token)
+ * im anderen Teil vorkommen. Beleg myLangSite 10.12.: student-wallet.html / teacher-wallet.html, zwei Inline-Skripte
+ * zu 9x % gleich, Filter-Fehler nur in einer Kopie behoben.
+ */
+function paarFunde(index, cfg, betroffen) {
+  const [a, b] = cfg.rollen || []; if (!a || !b) return [];
+  const tausch = (d) => d.replace(new RegExp(`${a}|${b}`, 'g'), (m) => (m === a ? b : a));
+  const formen = new Map();
+  const form = (d) => { if (!formen.has(d)) { const t = index.get(d).tokens; formen.set(d, norm(t, 0, t.length - 1)); } return formen.get(d); };
+  const W = cfg.paarFenster; const funde = [];
+  const fenster = (s) => { const set = new Set(); for (let k = 0; k + W <= s.length; k++) set.add(s.slice(k, k + W).join(' ')); return set; };
+  for (const d of index.keys()) {
+    const p = tausch(d); if (p === d || !index.has(p) || d > p || !(betroffen(d) || betroffen(p))) continue;
+    if (!index.get(d).tokens.length || !index.get(p).tokens.length) continue;
+    let [klein, gross] = [form(d), form(p)]; if (klein.length > gross.length) [klein, gross] = [gross, klein];
+    if (klein.length < cfg.paarMinToken) continue;
+    const g = fenster(gross); const gedeckt = new Uint8Array(klein.length);
+    for (let k = 0; k + W <= klein.length; k++) if (g.has(klein.slice(k, k + W).join(' '))) gedeckt.fill(1, k, k + W);
+    const anteil = gedeckt.reduce((x, y) => x + y, 0) / klein.length;
+    if (anteil <= cfg.paarAnteil) continue;
+    funde.push({ regel: 'D4', datei: d, zeile: 1, text: `${Math.round(anteil * 100)} % gleich (${klein.length} Token im kleineren Teil): ${d} ↔ ${p}`,
+      was: 'Rollen-Paar ist eine Kopie — ein Baustein für beide Rollen, Unterschiede als Einstellung', key: `D4|${[d, p].sort().join(',')}` });
+  }
   return funde;
 }
 // ─── Vertrag: V1 Empfänger liest Feld, das kein Sender schickt; V2 eigenes Ereignis ohne Sender ─────────────────
@@ -485,6 +518,8 @@ function selbstprobe() {
     if (!f.length) { fehler++; console.log(`  ROT Selbstprobe: ${id} feuert nicht an: ${src}`); }
   }
   for (const src of PROBE_GUT) { const { code } = lex(src); const f = musterFunde('probe.js', code, src.split('\n'), regeln); if (f.length) { fehler++; console.log(`  ROT Selbstprobe: falscher Fund ${f[0].regel} an: ${src}`); } }
+  const selbst = lex('window.zeigeFehler = function zeigeFehler(m) { const a = m + 1; const b = a * 2; const c = b - 3; return [a, b, c, m.x(a), m.y(b)]; }').tokens;
+  if (funktionen(selbst).length !== 1) { fehler++; console.log('  ROT Selbstprobe: x = function x() zählt doppelt'); }
   const dup = 'export function fmtZone(a){ const x = a + 1; if (x > 2) { return x * 3 + a.foo(1, 2); } return a.bar(x, x, x) + 7; }\n';
   const idx = new Map([['a.js', { tokens: lex(dup).tokens }], ['b.js', { tokens: lex(dup.replace('fmtZone', 'fmtZone').replace(/\bx\b/g, 'y')).tokens }]]);
   for (const v of idx.values()) v.fns = funktionen(v.tokens);
@@ -500,6 +535,12 @@ function selbstprobe() {
   for (const v of idx4.values()) v.fns = funktionen(v.tokens);
   const d4 = doppelFunde(idx4, { ...VORGABE, fenster: 40 }, () => true).filter((x) => x.regel === 'D3');
   if (d3.length && d3.map((x) => x.key).join() !== d4.map((x) => x.key).join()) { fehler++; console.log('  ROT Selbstprobe: D3-Schlüssel ändert sich durch fremde Datei'); }
+  // D4: Rollen-Paar, HTML-Skript gegen Datei (Beleg Wallet-Paar 10.12.) — gleich = Fund, verschieden = still
+  const seite = `<html><body><p>x</p><script type="module">${lange} ende();</script></body></html>`;
+  const p4 = (andere) => { const m = new Map([['student-w.html', { tokens: lex(htmlSkripte(seite)).tokens }], ['teacher-w.html', { tokens: lex(htmlSkripte(andere)).tokens }]]);
+    for (const v of m.values()) v.fns = funktionen(v.tokens); return doppelFunde(m, { ...VORGABE, paarMinToken: 20, fenster: 400 }, () => true).filter((x) => x.regel === 'D4'); };
+  if (!p4(seite.replace(/v(\d+)/g, 'w$1')).length) { fehler++; console.log('  ROT Selbstprobe: D4 feuert nicht'); }
+  if (p4('<script>' + Array.from({ length: 30 }, (_, i) => `if (a${i}) { b.c${i}(); }`).join(' ') + '</script>').length) { fehler++; console.log('  ROT Selbstprobe: D4 falscher Fund'); }
   // V: Vertrag zwischen Sender und Empfänger (Beleg myLangSite 10.12.: blockedUid gesendet, blockedUserId gelesen)
   const vIdx = (dateien) => new Map(Object.entries(dateien).map(([d, src]) => [d, { vertrag: vertragsTeile(lex(src).tokens) }]));
   const vSchlecht = vIdx({ 's.js': "window.dispatchEvent(new CustomEvent('userBlocked', { detail: { blockedUid: u } }));",
@@ -527,6 +568,10 @@ export function pruefe(root, { nurDateien = null, nur = null } = {}) {
     index.set(d, { tokens, fns: funktionen(tokens), vertrag: vertragsTeile(tokens) });
     if (betroffen(d)) funde.push(...musterFunde(d, code, src.split('\n'), regeln));
   }
+  // HTML-Seiten: <script>-Blöcke zählen für D (Kopien zwischen Seiten) und V wie eigene Dateien
+  for (const dir of cfg.vertragHtml || []) { const abs = path.join(root, dir); if (!existsSync(abs)) continue;
+    for (const f of readdirSync(abs)) { if (!f.endsWith('.html')) continue; const d = rel(root, path.join(abs, f)); if (index.has(d)) continue;
+      dateien.push(d); const tokens = lex(htmlSkripte(readFileSync(path.join(abs, f), 'utf8'))).tokens; index.set(d, { tokens, fns: funktionen(tokens), vertrag: vertragsTeile(tokens) }); } }
   if (!nur || nur.some((n) => n.startsWith('D'))) funde.push(...doppelFunde(index, cfg, betroffen).filter((f) => !nur || nur.some((n) => f.regel.startsWith(n))));
   if ((!nur || nur.some((n) => n.startsWith('V'))) && !cfg.aus.includes('V')) {
     const extra = (datei, src, nurSender) => { if (index.has(datei)) return; index.set(datei, { tokens: [], fns: [], nurSender, vertrag: vertragsTeile(lex(src).tokens) }); };
