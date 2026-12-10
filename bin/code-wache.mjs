@@ -28,6 +28,8 @@
 //   R1 feste Rolle als Rückfall/Vorgabe (|| 'teacher', role = 'auto' …)
 //   R2 Rolle direkt aus dem Speicher (localStorage.getItem('role')) statt aus der Rollen-Quelle
 //   R3 Sammlung aus der Rolle von Hand gewählt (? 'teachers' : 'students', `${role}s`)
+//   V1 Ereignis-Vertrag: Empfänger liest detail-Felder, die ein Sender (oder keiner) schickt (seit 2026-12-10)
+//   V2 eigenes Ereignis auf window/document ohne Sender und ohne Nennung als Text (toter Empfänger)
 //   P* Projektmuster aus code-wache.json
 //
 // KONFIGURATION <root>/code-wache.json (fehlt sie: Vorgaben; der Hook schweigt dann ganz — Projekt muss zustimmen)
@@ -121,6 +123,7 @@ const VORGABE = {
   d1Ignorieren: ['constructor', 'init', 'initialize', 'render', 'destroy', 'cleanup', 'show', 'hide', 'open', 'close',
     'toggle', 'update', 'refresh', 'load', 'reset', 'setup', 'handleClick', 'onClick', 'escapeHtml', 't'],
   d2MinToken: 30, fenster: 70, aus: [], muster: [],
+  vertragHtml: ['.'], vertragSender: [],   // V: HTML-Seiten (Ordner, nicht rekursiv) voll mit; Ordner, die nur als Sender zählen
 };
 function ladeKonfig(root) {
   const f = path.join(root, 'code-wache.json');
@@ -323,6 +326,126 @@ function doppelFunde(index, cfg, betroffen) {
   funde.push(...paare.values());
   return funde;
 }
+// ─── Vertrag: V1 Empfänger liest Feld, das kein Sender schickt; V2 eigenes Ereignis ohne Sender ─────────────────
+// Sender:    new CustomEvent('name', { detail: { a, b: x } })  ·  new Event('name') (schickt kein detail)
+// Empfänger: addEventListener('name', (e) => … e.detail.a / e.detail?.a / const { a } = e.detail / const d = e.detail; d.a)
+// Unbekannt (zählt als „schickt alles“): detail aus Variable, Spread, berechneter Name. Empfänger mit benanntem
+// Handler (this.onX) werden nicht gelesen. Native Ereignisse (nur Kleinbuchstaben) bekommen kein V2.
+const NATIV_GROSS = /^(DOM|MS|webkit|moz)/;
+function vertragsTeile(tokens) {
+  const sender = []; const empf = []; const nennt = new Set();
+  const close = (k, open, cl) => { let d = 0; for (let j = k; j < tokens.length; j++) { if (tokens[j].v === open || (open === '{' && tokens[j].v === '${')) d++; else if (tokens[j].v === cl) { d--; if (d === 0) return j; } } return -1; };
+  const str = (t) => t && t.t === 's' && !/\$\{/.test(t.v) ? t.v.slice(1, -1) : null;
+  /** Schlüssel eines Objekt-Literals ab „{“ bei k: Set oder null (= unbekannt, z. B. Spread). */
+  const objSchluessel = (k) => {
+    const e = close(k, '{', '}'); if (e < 0) return null; const s = new Set(); let d = 0;
+    for (let j = k; j <= e; j++) {
+      const t = tokens[j]; if (t.v === '{' || t.v === '[' || t.v === '(' || t.v === '${') { d++; continue; } if (t.v === '}' || t.v === ']' || t.v === ')') { d--; continue; }
+      if (d !== 1) continue;
+      if (t.v === '...') return null;
+      const vor = tokens[j - 1].v; const nach = (tokens[j + 1] || {}).v;
+      if ((vor === '{' || vor === ',') && (t.t === 'id' || t.t === 's' || t.t === 'n') && [':', ',', '}', '('].includes(nach)) s.add(t.t === 's' ? t.v.slice(1, -1) : t.v);
+      if ((vor === '{' || vor === ',') && t.v === '[') return null;
+    }
+    return s;
+  };
+  for (let k = 0; k < tokens.length; k++) {
+    const t = tokens[k];
+    if (t.v === 'new' && tokens[k + 1] && (tokens[k + 1].v === 'CustomEvent' || tokens[k + 1].v === 'Event') && (tokens[k + 2] || {}).v === '(') {
+      const name = str(tokens[k + 3]); if (!name) continue;
+      let keys = new Set();
+      if (tokens[k + 1].v === 'CustomEvent' && (tokens[k + 4] || {}).v === ',') {
+        const o = tokens[k + 5];
+        if (!o || o.v !== '{') keys = null;
+        else { const e = close(k + 5, '{', '}'); keys = new Set(); let d = 0; let gefunden = false;
+          for (let j = k + 5; j <= e; j++) { const x = tokens[j]; if (['{', '[', '(', '${'].includes(x.v)) { d++; continue; } if (['}', ']', ')'].includes(x.v)) { d--; continue; }
+            if (d !== 1) continue; if (x.v === '...') { keys = null; break; }
+            if (x.v === 'detail' && ['{', ','].includes(tokens[j - 1].v)) { gefunden = true; const nx = tokens[j + 1];
+              keys = nx && nx.v === ':' && tokens[j + 2] && tokens[j + 2].v === '{' ? objSchluessel(j + 2) : null; break; } }
+          if (keys && !gefunden) keys = new Set(); }
+      }
+      sender.push({ name, keys, line: t.l });
+    }
+    if (t.t === 's' && !(tokens[k - 2] && tokens[k - 2].v === 'addEventListener')) { const v = str(t); if (v && v.length < 60) nennt.add(v); }
+    if (t.v === 'addEventListener' && (tokens[k + 1] || {}).v === '(') {
+      const name = str(tokens[k + 2]); if (!name || (tokens[k + 3] || {}).v !== ',') continue;
+      const ziel = (tokens[k - 1] || {}).v === '.' ? (tokens[k - 2] || {}).v : 'window';
+      const global = ['window', 'document', 'self', 'globalThis'].includes(ziel);
+      const ende = close(k + 1, '(', ')'); let j = k + 4; if ((tokens[j] || {}).v === 'async') j++;
+      if ((tokens[j] || {}).v === 'function') { j++; if (tokens[j] && tokens[j].t === 'id') j++; }
+      let p = null;
+      if ((tokens[j] || {}).v === '(') { if (tokens[j + 1] && tokens[j + 1].t === 'id' && [')', ','].includes((tokens[j + 2] || {}).v)) p = tokens[j + 1].v; }
+      else if (tokens[j] && tokens[j].t === 'id' && (tokens[j + 1] || {}).v === '=>') p = tokens[j].v;
+      const liest = new Map(); // key → Zeile
+      if (p && ende > 0) {
+        const alias = new Set();
+        for (let q = j; q < ende; q++) {
+          const a = tokens[q]; if (a.t !== 'id') continue;
+          const istDetail = a.v === p && (tokens[q + 1] || {}).v === '.' && (tokens[q + 2] || {}).v === 'detail' && !['.', '?.'].includes((tokens[q - 1] || {}).v);
+          if (istDetail) {
+            const n1 = tokens[q + 3] || {}; const n2 = tokens[q + 4] || {};
+            if ((n1.v === '.' || n1.v === '?.') && n2.t === 'id') liest.set(n2.v, n2.l);
+            if ((n1.v === '?.' || n1.v === '[') && (n2.t === 's' || (n2.v === '[' && tokens[q + 5] && tokens[q + 5].t === 's'))) { const s = n2.t === 's' ? n2 : tokens[q + 5]; liest.set(s.v.slice(1, -1), s.l); }
+            if ((tokens[q - 1] || {}).v === '=' && (tokens[q - 2] || {}).v === '}') { // const { a, b: x } = e.detail
+              let d = 0; let s = q - 2; for (; s >= 0; s--) { if (tokens[s].v === '}') d++; else if (tokens[s].v === '{') { d--; if (d === 0) break; } }
+              const ks = objSchluessel(s); if (ks) for (const kk of ks) liest.set(kk, a.l);
+            }
+            if ((tokens[q - 1] || {}).v === '=' && (tokens[q - 2] || {}).t === 'id' && ['const', 'let', 'var'].includes((tokens[q - 3] || {}).v)) alias.add(tokens[q - 2].v);
+          } else if (alias.has(a.v) && ['.', '?.'].includes((tokens[q + 1] || {}).v) && (tokens[q + 2] || {}).t === 'id' && !['.', '?.'].includes((tokens[q - 1] || {}).v)) liest.set(tokens[q + 2].v, tokens[q + 2].l);
+        }
+      }
+      empf.push({ name, liest, line: t.l, global });
+    }
+  }
+  return { sender, empf, nennt };
+}
+/** Rolle: <script>-Inhalte einer HTML-Datei; alles andere wird Leerraum, Zeilen bleiben (für lex und Zeilennummern). */
+export function htmlSkripte(src) {
+  const out = src.replace(/[^\n]/g, ' ').split('');
+  const re = /<script\b([^>]*)>([\s\S]*?)<\/script>/gi; let m;
+  while ((m = re.exec(src))) {
+    if (/\bsrc\s*=/.test(m[1]) || /type\s*=\s*["']?(?!module|text\/javascript|application\/javascript)[\w/+-]+/i.test(m[1])) continue;
+    const a = m.index + m[0].indexOf('>') + 1; for (let k = 0; k < m[2].length; k++) out[a + k] = src[a + k];
+  }
+  return out.join('');
+}
+/**
+ * V1: liest der Empfänger Felder, muss JEDER Sender mit bekannten Feldern mindestens eines davon schicken — sonst
+ *     erfährt der Empfänger von diesem Sender nichts (Beleg myLangSite 10.12.: Kalender las blockedUserId, Chat und
+ *     Sperr-Dienst schickten blockedUid). Dazu: ein gelesenes Feld, das KEIN Sender schickt.
+ * V2: ein eigenes Ereignis (Name mit Großbuchstabe oder „:“) auf window/document hat keinen Sender, und der Name
+ *     steht auch sonst nirgends als Text (Konstanten-Tabelle) → toter Empfänger.
+ */
+function vertragFunde(index, betroffen) {
+  const sendet = new Map(); const nennt = new Set();
+  for (const [datei, f] of index) {
+    for (const n of f.vertrag.nennt) nennt.add(n);
+    for (const s of f.vertrag.sender) { if (!sendet.has(s.name)) sendet.set(s.name, []); sendet.get(s.name).push({ ...s, ort: `${datei}:${s.line}` }); }
+  }
+  const funde = [];
+  for (const [datei, f] of index) {
+    if (!betroffen(datei) || f.nurSender) continue;
+    for (const r of f.vertrag.empf) {
+      const s = sendet.get(r.name);
+      if (!s) {
+        if (r.global && /[A-Z:]/.test(r.name) && !NATIV_GROSS.test(r.name) && !nennt.has(r.name)) funde.push({ regel: 'V2', datei, zeile: r.line, text: `'${r.name}' wird empfangen, aber nirgends gesendet`,
+          was: 'eigenes Ereignis ohne Sender — toter Empfänger oder Sender unter anderem Namen', key: `V2|${datei}|${r.name}` });
+        continue;
+      }
+      if (!r.liest.size || s.some((x) => x.keys === null)) continue;
+      const alle = new Set(s.flatMap((x) => [...x.keys]));
+      const gelesen = [...r.liest.keys()];
+      for (const k of gelesen) if (!alle.has(k)) funde.push({ regel: 'V1', datei, zeile: r.liest.get(k),
+        text: `'${r.name}' liest detail.${k}; kein Sender schickt es (${s.map((x) => x.ort).slice(0, 4).join(', ')})`,
+        was: 'Empfänger liest ein Feld, das kein Sender schickt (Vertrag gebrochen)', key: `V1|${datei}|${r.name}|${k}` });
+      for (const x of s) if (x.keys.size && !gelesen.some((k) => x.keys.has(k))) funde.push({ regel: 'V1', datei, zeile: r.line,
+        text: `'${r.name}' liest {${gelesen.join(', ')}}, Sender ${x.ort} schickt nur {${[...x.keys].join(', ')}}`,
+        was: 'Empfänger liest ein Feld, das kein Sender schickt (Vertrag gebrochen)', key: `V1|${datei}|${r.name}|${x.ort.split(':')[0]}` });
+    }
+  }
+  return funde;
+}
+
 function hash(s) { let h = 2166136261; for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
 // ─── Ausnahmen, Baseline ─────────────────────────────────────────────────────────────────────────────────────────
@@ -377,6 +500,17 @@ function selbstprobe() {
   for (const v of idx4.values()) v.fns = funktionen(v.tokens);
   const d4 = doppelFunde(idx4, { ...VORGABE, fenster: 40 }, () => true).filter((x) => x.regel === 'D3');
   if (d3.length && d3.map((x) => x.key).join() !== d4.map((x) => x.key).join()) { fehler++; console.log('  ROT Selbstprobe: D3-Schlüssel ändert sich durch fremde Datei'); }
+  // V: Vertrag zwischen Sender und Empfänger (Beleg myLangSite 10.12.: blockedUid gesendet, blockedUserId gelesen)
+  const vIdx = (dateien) => new Map(Object.entries(dateien).map(([d, src]) => [d, { vertrag: vertragsTeile(lex(src).tokens) }]));
+  const vSchlecht = vIdx({ 's.js': "window.dispatchEvent(new CustomEvent('userBlocked', { detail: { blockedUid: u } }));",
+    'r.js': "window.addEventListener('userBlocked', (e) => { if (e.detail?.blockedUserId === id) x(); });\nwindow.addEventListener('nieGesendet', () => y());" });
+  const vf = vertragFunde(vSchlecht, () => true);
+  for (const id of ['V1', 'V2']) if (!vf.some((x) => x.regel === id)) { fehler++; console.log(`  ROT Selbstprobe: ${id} feuert nicht`); }
+  const vGut = vIdx({ 's.js': "window.dispatchEvent(new CustomEvent('userBlocked', { detail: { blockedUid: u } }));\nconst N = { A: 'aus:tabelle' };",
+    't.js': "const det = { a: 1 }; document.dispatchEvent(new CustomEvent('userBlocked', { detail: det }));",
+    'r.js': "window.addEventListener('userBlocked', (e) => { const { blockedUid } = e.detail; const d = e.detail; d.blockedUid; });\nwindow.addEventListener('aus:tabelle', f);\napi.addEventListener('fremdesEreignis', g);\nwindow.addEventListener('resize', h);" });
+  const vg = vertragFunde(vGut, () => true);
+  if (vg.length) { fehler++; console.log(`  ROT Selbstprobe: falscher Fund ${vg[0].regel}: ${vg[0].text}`); }
   return fehler;
 }
 
@@ -390,10 +524,18 @@ export function pruefe(root, { nurDateien = null, nur = null } = {}) {
   for (const d of dateien) {
     const src = readFileSync(path.join(root, d), 'utf8');
     const { code, tokens } = lex(src);
-    index.set(d, { tokens, fns: funktionen(tokens) });
+    index.set(d, { tokens, fns: funktionen(tokens), vertrag: vertragsTeile(tokens) });
     if (betroffen(d)) funde.push(...musterFunde(d, code, src.split('\n'), regeln));
   }
   if (!nur || nur.some((n) => n.startsWith('D'))) funde.push(...doppelFunde(index, cfg, betroffen).filter((f) => !nur || nur.some((n) => f.regel.startsWith(n))));
+  if ((!nur || nur.some((n) => n.startsWith('V'))) && !cfg.aus.includes('V')) {
+    const extra = (datei, src, nurSender) => { if (index.has(datei)) return; index.set(datei, { tokens: [], fns: [], nurSender, vertrag: vertragsTeile(lex(src).tokens) }); };
+    for (const dir of cfg.vertragHtml || []) { const abs = path.join(root, dir); if (!existsSync(abs)) continue;
+      for (const f of readdirSync(abs)) if (f.endsWith('.html')) extra(rel(root, path.join(abs, f)), htmlSkripte(readFileSync(path.join(abs, f), 'utf8')), false); }
+    for (const dir of cfg.vertragSender || []) { const abs = path.join(root, dir); if (!existsSync(abs)) continue;
+      for (const d of dateienIn(root, { ...cfg, quellen: [dir] })) extra(d, readFileSync(path.join(root, d), 'utf8'), true); }
+  }
+  if ((!nur || nur.some((n) => n.startsWith('V'))) && !cfg.aus.includes('V')) funde.push(...vertragFunde(index, betroffen).filter((f) => !cfg.aus.includes(f.regel) && (!nur || nur.some((n) => f.regel.startsWith(n)))));
   return { cfg, dateien, funde };
 }
 
