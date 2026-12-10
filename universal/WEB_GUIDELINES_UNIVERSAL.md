@@ -1295,6 +1295,8 @@ wo niemand testet. Deshalb eine Stelle, alle Fälle und ein Test, der sie findet
 | R1 | feste Rolle als Rückfall/Vorgabe | Rolle vorher an der einen Stelle klären |
 | R2 | Rolle direkt aus dem Speicher | Rollen-Quelle des Projekts |
 | R3 | `? 'teachers' : 'students'` von Hand | eine Funktion Rolle → Sammlung |
+| F1 | Feldname in anderer Schreibweise als die Feldliste (`first_name`, Liste kennt `firstname`); Liste = Text-Werte aus `felderQuellen` | die Form der Liste; gleiche Schreibweise anderer Bedeutung mit Grund in die Ausnahmen |
+| F2 | Feldliste selbst mit zwei Formen (`created_at` und `createdAt`) | eine Form je Bedeutung festlegen |
 
 Gewollte Doppel: Browser-Spiegel einer Server-Datei, die ein Test vergleicht (`spiegel` in der Konfiguration,
 Kategorie S wie §33). Grenzen stehen im Werkzeug und in jedem Bericht: Muster ohne Datenfluss, Klone mit umbenannten

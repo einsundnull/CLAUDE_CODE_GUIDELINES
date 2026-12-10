@@ -33,6 +33,8 @@
 //   R3 Sammlung aus der Rolle von Hand gewählt (? 'teachers' : 'students', `${role}s`)
 //   V1 Ereignis-Vertrag: Empfänger liest detail-Felder, die ein Sender (oder keiner) schickt (seit 2026-12-10)
 //   V2 eigenes Ereignis auf window/document ohne Sender und ohne Nennung als Text (toter Empfänger)
+//   F1 Feldname in anderer Schreibweise als die Feldliste (first_name/firstName, Liste kennt firstname) (seit 2026-12-11)
+//   F2 Feldliste hat zwei Formen desselben Feldes (created_at und createdAt)
 //   P* Projektmuster aus code-wache.json
 //
 // KONFIGURATION <root>/code-wache.json (fehlt sie: Vorgaben; der Hook schweigt dann ganz — Projekt muss zustimmen)
@@ -42,6 +44,7 @@
 //     "sammlungen": ["teachers","students"], "fachwort": "time|date|zone|utc|tz|role|money|cent|euro|price|slot",
 //     "d1Ignorieren": ["init"], "d2MinToken": 30, "fenster": 70, "aus": ["Z2"],
 //     "spiegel": ["functions/shared/", "functions/", "js/"],   (gleicher Dateiname in diesen Ordnern = gewollter Spiegel, Kategorie S)
+//     "felderQuellen": ["js/profile-fields.js"], "felder": ["extraFeld"],   (F: Feldliste = Text-Werte der Dateien + felder; leer = F aus)
 //     "erlaubtJeRegel": { "Z3": ["functions/"] },            („/“ am Ende = ganzer Ordner, „*“ am Ende = Anfang des Pfads)
 //     "muster": [{ "id": "P1", "re": "…", "text": "…", "erlaubt": ["js/x.js"] }] }
 // AUSNAHMEN <root>/code-wache.allow.txt   je Zeile „REGEL | datei | ausschnitt-oder-*  # Grund“ (Grund Pflicht).
@@ -479,6 +482,67 @@ function vertragFunde(index, betroffen) {
   return funde;
 }
 
+// ─── Feldnamen: F1 Feld in anderer Schreibweise als die Feldliste; F2 Feldliste mit zwei Formen ──────────────────
+// Feldliste = Text-Werte (Bezeichner-Form) aus den Dateien in felderQuellen plus felder aus code-wache.json.
+// Schreibweise gleich = Kleinbuchstaben ohne „_“ und „-“ (first_name, firstName, firstname → firstname).
+// Gelesen/geschrieben: x.feld, x?.feld, x['feld'], { feld: … } (Schlüssel im Objekt). Kein Datenfluss: welches
+// Objekt gemeint ist, weiß die Regel nicht — gleiche Schreibweise anderer Bedeutung (Auth photoURL) → allow.txt.
+const feldNorm = (s) => s.toLowerCase().replace(/[_-]/g, '');
+const IST_FELD = /^[A-Za-z_$][\w$]*$/;
+// Namen der Plattform, die nur zufällig wie ein Feld geschrieben sind (Intl-Option timeZone ≠ Profilfeld timezone).
+// Nicht übersprungen: dataset.x, style.x, _privat. Projekt ergänzt mit felderFremd (Grund in felderFremd_grund).
+const FELDER_FREMD = ['timeZone'];
+/** Rolle: Feldnamen aus einer Listen-Datei (alle Text-Werte in Bezeichner-Form) mit Zeile. */
+export function feldListe(src) {
+  const out = []; for (const t of lex(src).tokens) if (t.t === 's' && !/\$\{/.test(t.v)) { const v = t.v.slice(1, -1); if (IST_FELD.test(v)) out.push({ name: v, line: t.l }); }
+  return out;
+}
+/** Rolle: benutzte Feldnamen einer Token-Folge: [{ name, line }]. */
+function feldNutzung(tokens) {
+  const out = [];
+  for (let k = 1; k < tokens.length; k++) {
+    const t = tokens[k]; const vor = tokens[k - 1].v; const nach = (tokens[k + 1] || {}).v;
+    if (t.t === 'id' && (vor === '.' || vor === '?.')) { if (!['dataset', 'style'].includes((tokens[k - 2] || {}).v)) out.push({ name: t.v, line: t.l }); }
+    else if (t.t === 's' && vor === '[' && nach === ']') { const v = t.v.slice(1, -1); if (IST_FELD.test(v)) out.push({ name: v, line: t.l }); }
+    else if ((t.t === 'id' || t.t === 's') && (vor === '{' || vor === ',') && nach === ':') { const v = t.t === 's' ? t.v.slice(1, -1) : t.v; if (IST_FELD.test(v)) out.push({ name: v, line: t.l }); }
+  }
+  return out;
+}
+/**
+ * F1: eine Datei nutzt ein Feld, dessen Schreibweise zur Feldliste passt, aber nicht gleich ist (Beleg myLangSite
+ *     10.12.: Wallet-Filter las first_name/last_name, die Profile haben nur firstname/lastname → Name leer).
+ * F2: die Feldliste selbst hat zwei Formen derselben Schreibweise (created_at und createdAt) → keine eine Form.
+ * liste: [{ name, datei, line }]
+ */
+function felderFunde(index, liste, betroffen, fremd = FELDER_FREMD) {
+  const funde = []; const form = new Map(); // norm → { name, datei }
+  const quellen = new Set(liste.map((x) => x.datei));
+  for (const f of liste) {
+    const n = feldNorm(f.name); if (n.length < 4) continue;
+    const da = form.get(n);
+    if (da && da.name !== f.name) funde.push({ regel: 'F2', datei: f.datei, zeile: f.line, text: `Feldliste hat '${da.name}' (${da.datei}) und '${f.name}'`,
+      was: 'zwei Formen desselben Feldes in der Feldliste — eine Form festlegen', key: `F2|${f.datei}|${n}` });
+    else if (!da) form.set(n, f);
+  }
+  if (!form.size) return funde;
+  const namen = new Set([...liste.map((x) => x.name), ...fremd]);
+  for (const [datei, f] of index) {
+    if (!betroffen(datei) || quellen.has(datei) || !f.tokens) continue;
+    for (const u of feldNutzung(f.tokens)) {
+      if (namen.has(u.name) || u.name.startsWith('_')) continue; const soll = form.get(feldNorm(u.name)); if (!soll) continue;
+      funde.push({ regel: 'F1', datei, zeile: u.line, text: `'${u.name}' — die Feldliste kennt nur '${soll.name}' (${soll.datei})`,
+        was: 'Feld in anderer Schreibweise als die Feldliste (Leser bekommt leer, Schreiber legt zweite Form an)', key: `F1|${datei}|${u.name}` });
+    }
+  }
+  return funde;
+}
+function ladeFeldliste(root, cfg) {
+  const liste = (cfg.felder || []).map((name) => ({ name, datei: 'code-wache.json', line: 0 }));
+  for (const d of cfg.felderQuellen || []) { const abs = path.join(root, d); if (!existsSync(abs)) continue;
+    for (const x of feldListe(readFileSync(abs, 'utf8'))) liste.push({ ...x, datei: d }); }
+  return liste;
+}
+
 function hash(s) { let h = 2166136261; for (let k = 0; k < s.length; k++) { h ^= s.charCodeAt(k); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
 
 // ─── Ausnahmen, Baseline ─────────────────────────────────────────────────────────────────────────────────────────
@@ -552,6 +616,14 @@ function selbstprobe() {
     'r.js': "window.addEventListener('userBlocked', (e) => { const { blockedUid } = e.detail; const d = e.detail; d.blockedUid; });\nwindow.addEventListener('aus:tabelle', f);\napi.addEventListener('fremdesEreignis', g);\nwindow.addEventListener('resize', h);" });
   const vg = vertragFunde(vGut, () => true);
   if (vg.length) { fehler++; console.log(`  ROT Selbstprobe: falscher Fund ${vg[0].regel}: ${vg[0].text}`); }
+  // F: Feldnamen gegen Feldliste (Beleg myLangSite 10.12.: Wallet-Filter las first_name, Profile haben firstname)
+  const fListe = feldListe("export const F = ['firstname', 'lastname', 'photo_url', 'uid', 'timezone'];").map((x) => ({ ...x, datei: 'liste.js' }));
+  const fIdx = (src) => new Map([['a.js', { tokens: lex(src).tokens }]]);
+  const fs1 = felderFunde(fIdx("const n = `${d.first_name} ${d['lastName']}`; save({ photoUrl: u });"), fListe, () => true);
+  if (fs1.filter((x) => x.regel === 'F1').length !== 3) { fehler++; console.log(`  ROT Selbstprobe: F1 feuert nicht dreimal (${fs1.length})`); }
+  const fs2 = felderFunde(fIdx("const n = d.firstname + d?.lastname; save({ photo_url: u, first: 1 }); x.UID; y.name; el.dataset.photoUrl; o._firstName; fmt({ timeZone: tz });"), fListe, () => true);
+  if (fs2.length) { fehler++; console.log(`  ROT Selbstprobe: falscher Fund ${fs2[0].regel}: ${fs2[0].text}`); }
+  if (!felderFunde(new Map(), [...fListe, { name: 'photoUrl', datei: 'b.js', line: 1 }], () => true).some((x) => x.regel === 'F2')) { fehler++; console.log('  ROT Selbstprobe: F2 feuert nicht'); }
   return fehler;
 }
 
@@ -581,6 +653,10 @@ export function pruefe(root, { nurDateien = null, nur = null } = {}) {
       for (const d of dateienIn(root, { ...cfg, quellen: [dir] })) extra(d, readFileSync(path.join(root, d), 'utf8'), true); }
   }
   if ((!nur || nur.some((n) => n.startsWith('V'))) && !cfg.aus.includes('V')) funde.push(...vertragFunde(index, betroffen).filter((f) => !cfg.aus.includes(f.regel) && (!nur || nur.some((n) => f.regel.startsWith(n)))));
+  if ((!nur || nur.some((n) => n.startsWith('F'))) && !cfg.aus.includes('F')) {
+    const fi = new Map([...index].filter(([, v]) => !v.nurSender));
+    funde.push(...felderFunde(fi, ladeFeldliste(root, cfg), betroffen, [...FELDER_FREMD, ...(cfg.felderFremd || [])]).filter((f) => !cfg.aus.includes(f.regel) && (!nur || nur.some((n) => f.regel.startsWith(n)))));
+  }
   return { cfg, dateien, funde };
 }
 
