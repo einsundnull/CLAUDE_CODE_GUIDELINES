@@ -1297,6 +1297,7 @@ wo niemand testet. Deshalb eine Stelle, alle Fälle und ein Test, der sie findet
 | R3 | `? 'teachers' : 'students'` von Hand | eine Funktion Rolle → Sammlung |
 | F1 | Feldname in anderer Schreibweise als die Feldliste (`first_name`, Liste kennt `firstname`); Liste = Text-Werte aus `felderQuellen` | die Form der Liste; gleiche Schreibweise anderer Bedeutung mit Grund in die Ausnahmen |
 | F2 | Feldliste selbst mit zwei Formen (`created_at` und `createdAt`) | eine Form je Bedeutung festlegen |
+| G1 | Abfrage mit `limit(N)` (N > 1) ohne Weiterblättern (`startAfter` …) und ohne Vergleich `.size >= N` → Einträge über N verschwinden still (Beleg: Wallet-Verlauf endete nach 100) | „Mehr laden“, oder Hinweis „es gibt mehr“ (N + 1 lesen); gewollte Grenze (Stapel-Lauf, „die letzten 20“) mit Grund in die Ausnahmen. Im Browser zusätzlich ein Klicktest mit mehr Einträgen als eine Seite |
 
 Gewollte Doppel: Browser-Spiegel einer Server-Datei, die ein Test vergleicht (`spiegel` in der Konfiguration,
 Kategorie S wie §33). Grenzen stehen im Werkzeug und in jedem Bericht: Muster ohne Datenfluss, Klone mit umbenannten

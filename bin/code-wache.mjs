@@ -35,6 +35,9 @@
 //   V2 eigenes Ereignis auf window/document ohne Sender und ohne Nennung als Text (toter Empfänger)
 //   F1 Feldname in anderer Schreibweise als die Feldliste (first_name/firstName, Liste kennt firstname) (seit 2026-12-11)
 //   F2 Feldliste hat zwei Formen desselben Feldes (created_at und createdAt)
+//   G1 stille Grenze: Abfrage mit limit(N)/limitToLast(N), N nicht 0/1, in einer Datei ohne Weiterblättern
+//      (startAfter/endBefore/startAt/endAt/offset) und ohne Vergleich „.size/.length >= N“ → Einträge über N
+//      verschwinden still (Beleg myLangSite 10.12.: Wallet-Verlauf endete nach 100 Buchungen) (seit 2026-12-11)
 //   P* Projektmuster aus code-wache.json
 //
 // KONFIGURATION <root>/code-wache.json (fehlt sie: Vorgaben; der Hook schweigt dann ganz — Projekt muss zustimmen)
@@ -201,6 +204,19 @@ function musterRegeln(cfg) {
     { id: 'R2', quelle: cfg.quelleRolle, text: 'Rolle direkt aus dem Speicher statt aus der Rollen-Quelle',
       re: new RegExp(`(?:local|session)Storage\\.getItem\\s*\\(\\s*['"\`](?:${schl})['"\`]`, 'g') },
   ];
+  regeln.push({ id: 'G1', quelle: [], text: 'stille Grenze: limit(N) ohne „Mehr laden“ und ohne Prüfung, ob N erreicht ist',
+    re: /\b(?:limit|limitToLast)\s*\(/g,
+    pruef: (code, m) => { const a = argsAb(code, m.index + m[0].length - 1).trim();
+      if (!a || /^[01]$/.test(a)) return false;                                       // Existenz-Prüfung / leer
+      const nach = code.slice(m.index + m[0].length + a.length, m.index + m[0].length + a.length + 40);
+      if (/^\s*\)\s*\{/.test(nach)) return false;                                      // Methoden-Definition limit(n) { … }
+      if (/\b(?:startAfter|endBefore|startAt|endAt|offset)\s*\(/.test(code)) return false; // Weiterblättern in der Datei
+      // „Grenze erreicht“ wird erkannt: .size/.length gegen N verglichen (auch limit(N + 1) → N; size < N = Schleifenende)
+      const namen = [a, (/^(.+?)\s*\+\s*1$/.exec(a) || [])[1]].filter((n) => n && /^[A-Za-z_$][\w$.]*$|^\d+$/.test(n));
+      for (const n of namen) { const x = n.replace(/[.$]/g, '\\$&');
+        if (new RegExp(`\\.(?:size|length)\\s*(?:[<>]=?|[!=]==?)\\s*${x}(?![\\w$])`).test(code)
+          || new RegExp(`(?<![\\w$.])${x}\\s*(?:[<>]=?|[!=]==?)\\s*[\\w$.]+\\.(?:size|length)\\b`).test(code)) return false; }
+      return true; } });
   if (samml) regeln.push({ id: 'R3', quelle: cfg.quelleRolle, text: 'Sammlung aus der Rolle von Hand gewählt',
     re: new RegExp(`\\?\\s*['"\`](?:${samml})['"\`]\\s*:\\s*['"\`](?:${samml})['"\`]|\\$\\{\\s*\\w*role\\w*\\s*\\}s\\b`, 'gi') });
   for (const p of cfg.muster) regeln.push({ id: p.id, quelle: p.erlaubt || [], text: p.text, re: new RegExp(p.re, p.flags || 'g') });
@@ -568,11 +584,15 @@ const PROBE_SCHLECHT = {
   R1: "const rolle = localRole || 'teacher';",
   R2: "const r = localStorage.getItem('role');",
   R3: "const col = role === 'teacher' ? 'teachers' : 'students';",
+  G1: "const snap = await getDocs(query(col, orderBy('t', 'desc'), limit(100)));",
 };
 const PROBE_GUT = [
   "const s = new Intl.DateTimeFormat('de', { hour: '2-digit', timeZone: tz }).format(d);",
   'const h = start.getUTCHours();', "const n = (1234.5).toLocaleString('de');",
   'const t = new Date(`${datum}T${zeit}Z`);', 'const t2 = new Date(Date.UTC(j, m, d));',
+  "const s = await getDocs(query(c, limit(N))); const more = s.size >= N;", "const e = await getDocs(query(c, limit(1)));",
+  "const s = await getDocs(query(c, startAfter(last), limit(20)));", "const s = await q.limit(M + 1).get(); const more = s.size > M;",
+  "for (;;) { const s = await q.limit(450).get(); del(s); if (s.size < 450) break; }", "class Q { limit(n) { this.n = n; return this; } }",
   "// const tz = 'Europe/Berlin';", "const s2 = 'kein Europe/Berlin hier' ;".replace("'kein Europe/Berlin hier'", "'x'"),
 ];
 function selbstprobe() {
