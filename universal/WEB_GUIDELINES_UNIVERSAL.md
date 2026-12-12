@@ -1413,9 +1413,16 @@ Die Kürzel T1–T10 (§33) und Z/D/R (§35) bleiben; die Arten ordnen sie ein (
 10. **Audit nach Bereichen.** Ein großes Audit läuft je Bereich (z. B. Chat, Kalender, Dialoge, Profil, Buchung,
     Seitenschutz, Übersicht, Verwaltung): zuerst die Werkzeuge oben, dann Lesen nur für den Rest, Prüfliste = die 9
     Arten, immer mit Doppelrolle und abgemeldet. Gelöschte Zeilen und Doppel werden vorher/nachher gezählt.
+11. **Querschnitt ganz, nicht nur berührt** (seit 2026-12-12). Die Browser-Prüfungen aus Nr. 4 bis 7 (Rollen-Matrix,
+    große Daten; Konsole und Zuhörer laufen darin mit) laufen am Ende jeder PD mit Browser-Code vollständig, auch wenn
+    die PD sie nicht berührt. Ohne CI für den Browser laufen sie sonst nie von selbst. Die Werkzeuge ohne Browser
+    laufen im Prüfstand und in der CI; dort mit eigener Ausgabe, nie still übersprungen (PRÜFSTAND §S6).
 
 **Grenzen:** Die Werkzeuge sehen Muster, keinen Datenfluss. Feldnamen, die erst zur Laufzeit entstehen, und Seiten,
-die kein Klicktest besucht, bleiben unsichtbar. Darum bleibt das Lesen je Bereich.
+die kein Klicktest besucht, bleiben unsichtbar. Darum bleibt das Lesen je Bereich. **Noch ohne Werkzeug:** der Vertrag
+zwischen Browser und Server, also die Daten-Felder eines Aufrufs (z. B. `httpsCallable(…)({ bookingId })` gegen
+`request.data.booking_id`) und die Felder, die eine Datenbank-Regel erwartet. Heute deckt das nur ein Klicktest des
+Ablaufs ab; im Audit werden diese Paare je berührtem Aufruf von Hand nebeneinandergelegt.
 
 **Warum:** Ein Fehler zwischen zwei Teilen fällt keinem der beiden Teile auf. Er zeigt sich nur, wenn beide zusammen
 laufen, mit einer zweiten Rolle, ohne Anmeldung oder mit mehr Daten als beim Entwickeln. Genau diese Fälle testet

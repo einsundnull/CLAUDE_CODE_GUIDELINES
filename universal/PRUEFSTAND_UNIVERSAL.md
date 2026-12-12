@@ -1,7 +1,7 @@
 # PRUEFSTAND_UNIVERSAL — Prüfungen, die wirklich etwas prüfen
 
 > **QUELLE:** `CLAUDE_CODE_GUIDELINES/universal/PRUEFSTAND_UNIVERSAL.md` (DIES IST DIE QUELLE)
-> **STAND:** 2026-11-26 (§S5 Tempo und Lesbarkeit der Prüfläufe; Erstfassung 2026-11-06)
+> **STAND:** 2026-12-12 (§S6 Übersprungen ist nicht bestanden; 2026-11-26 §S5 Tempo; Erstfassung 2026-11-06)
 >
 > **Gilt für jedes Projekt mit Prüfstand, Web und Java.** Ein Projekt ohne Prüfstand bekommt durch
 > diese Datei keinen Auftrag, einen zu bauen (UNIVERSAL §0, Gerüst auf Vorrat). Geladen über den
@@ -91,6 +91,28 @@ Beleg: myLangSite 2026-11-24 bis 26, 332 Testläufe, 7,9 h Wartezeit. Emulatoren
 90 s), Regel-Emulator 92× mit Java-Pfad von Hand, 474 gefilterte Ausgaben mit Wiederholungen, 255× `2>&1`,
 75× `sleep`, 4× Zeitgrenze des Werkzeugs (600 s). Auswertung: myLangSite
 `doc/progress/progress_2026-11-26_test-tempo.txt`.
+
+---
+
+## §S6 Übersprungen ist nicht bestanden; die CI prüft mit demselben Werkzeug  [A]
+
+Eine Prüfung, die nicht läuft, darf nie als „grün“ gezählt werden. Sonst sieht ein grüner Lauf genauso aus wie
+einer, der gar nichts geprüft hat.
+
+1. **Eigener Zustand.** Fehlt ein Werkzeug, ein Dienst oder eine Umgebung, endet die Prüfung mit einem eigenen
+   Code (Vorschlag: Exit 3 = ÜBERSPRUNGEN), nie mit 0. Der Läufer zeigt übersprungene Prüfungen getrennt und
+   endet rot. Ausnahmen stehen mit Grund in der Prüfung selbst, nicht im Läufer.
+2. **Teil-Überspringen wird genannt.** Überspringt eine Prüfung nur einen Teil (z. B. weil ein alter Commit in einem
+   flachen Klon fehlt), schreibt sie das in ihre Ausgabe; die Umgebung wird so eingerichtet, dass es nicht vorkommt.
+3. **Gleicher Werkzeug-Stand.** Liegt ein Werkzeug außerhalb des Projekts (z. B. in diesem Repo), holt die CI es
+   auf einem festen Commit oder mit Prüfsumme. Eine Prüfung im Projekt vergleicht diesen Commit mit dem lokalen Stand
+   und wird rot, wenn sie auseinanderlaufen.
+4. **Im Audit nachsehen:** Läuft jede Prüfung, die im Handbuch steht, in der CI wirklich? Beweis ist die Ausgabe der
+   Prüfung im Protokoll, nicht die Zeile „grün“ des Läufers.
+
+Beleg: myLangSite 2026-12-12. Die code-wache (4 der 9 Fehlerarten) lief in GitHub Actions nie. Der Test endete dort
+mit 0 und dem Wort „ÜBERSPRUNGEN“, der Läufer zeigte „grün test-code-wache.mjs“, das Protokoll seit dem 05.12. war
+grün. Die Begründung „Repo privat“ stimmte nicht: dasselbe Repo war öffentlich und lieferte schon die zeichen-wache.
 
 ---
 

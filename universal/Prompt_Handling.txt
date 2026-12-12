@@ -2,7 +2,8 @@
 Prompt_Handling.txt — projektneutral
 ==============================================================================
 QUELLE: CLAUDE_CODE_GUIDELINES/universal/Prompt_Handling.txt  (DIES IST DIE QUELLE)
-STAND:  2026-12-12 (Audit nach jeder PD: 9 Fehlerarten, Doppelrolle und abgemeldet, jeder Fund mit Art und Test;
+STAND:  2026-12-12 (Audit des Audits: Querschnitt-Klicktests ganz, Register, zweiter Blick, Deploy-Paket, CI-Beweis;
+        davor am selben Tag: Audit nach jeder PD: 9 Fehlerarten, Doppelrolle und abgemeldet, jeder Fund mit Art und Test;
         vorher 2026-12-08 Slopsquatting). 2026-11-06 (geteilt: Frage-Format, Abschluss-Block, Orte, Einstieg stehen jetzt in KERN.md, das in jeder
         Sitzung lädt; Startblock abgelöst). Frühere Stände: Git.
 Geladen über den Skill aufgaben-ablauf, nur bei Bedarf.
@@ -216,8 +217,25 @@ berührt hat, untersucht auf:
     SCHEINTOT, ZUHOERER, ROLLE, GRENZE, WETTLAUF, TEXT (Katalog Modul TEILE) über die berührten Dateien. Jeder
     berührte Ablauf wird auch mit einem Konto mit ZWEI Rollen und ABGEMELDET bedacht (Rollen-Matrix, wenn das
     Projekt eine hat). Die Klicktests der berührten Abläufe laufen mit „Konsole sauber“ und Zuhörer-Zähler.
+    DAZU IMMER DIE QUERSCHNITT-KLICKTESTS GANZ (seit 2026-12-12, Audit des Audits): Rollen-Matrix und große Daten
+    laufen am Ende jeder PD, die Code für den Browser ändert, auch wenn die PD sie nicht berührt. Grund: eine Änderung in
+    einem gemeinsamen Baustein bricht Abläufe, die niemand als „berührt“ ansieht; diese Prüfungen laufen sonst nirgends
+    von selbst (keine CI für den Browser). Welche Abläufe das sind, steht in den Guidelines des Projekts.
     JEDER FUND BEKOMMT SEINE ART UND SEINEN TEST: in der progress-Datei steht je Befund die Art und die Prüfung,
     die ihn künftig findet; fehlt sie, wird sie gebaut (einmal rot gegen den alten Fehler, PRÜFSTAND §S1).
+  - Ein Register (seit 2026-12-12): jeder Befund, auch ein sofort behobener, steht im Befund-Register des Projekts
+    (Kennung, Schwere nach AUDIT_UNIVERSAL §U6, Art, Prüfung). Die PD ist erst abgeschlossen, wenn das stimmt.
+    Beleg: myLangSite Fehlerarten-Audit, rund hundert Funde in acht Bereichen, keiner im Register; es zeigte „HOCH 0“,
+    während ein HOCH (Treuhand über Mitternacht UTC zu billig) nur in progress-Datei und eigener PD stand.
+  - Zweiter Blick bei Geld und Rechten (seit 2026-12-12): hat die PD Geld, Rechte oder Datenbank-Regeln geändert,
+    prüft zusätzlich ein frischer Blick ohne den Verlauf der Sitzung den Diff der PD (Claude Code: Skill code-review,
+    Stufe high, über den Commit-Bereich der PD). Grund: wer den Code geschrieben hat, liest beim Audit seine Absicht
+    mit, nicht den Code. Funde daraus sind Verdacht, bis sie gelesen sind.
+  - Was ausgeliefert wird (seit 2026-12-12): Geheimnis-Prüfung auch über das, was der Deploy hochlädt. Ein Deploy aus
+    dem lokalen Ordner (Firebase Functions, Skripte mit Upload) nimmt auch von Git ignorierte Dateien mit; gitleaks
+    sieht nur Commits. Beleg: myLangSite, Google-OAuth-Datei in functions/ ging bei jedem Functions-Deploy mit.
+  - Läuft die Prüfung wirklich (seit 2026-12-12, PRÜFSTAND §S6): für jede Prüfung, auf die sich das Audit stützt, steht
+    ihre eigene Ausgabe im Protokoll (lokal oder CI). „Übersprungen“ und „grün“ werden nie zusammengezählt.
   - Neue oder verschobene Felder (seit 2026-11-14, WEB §31): in welchem Dokument liegt das
     Feld, wer kann dieses Dokument lesen? Gilt auch, wenn die PD die Leseregel nicht berührt.
     Steht das Feld nicht in der Erlaubt-Liste der Sammlung: Befund HOCH.
