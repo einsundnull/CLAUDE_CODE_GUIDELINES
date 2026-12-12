@@ -1,6 +1,6 @@
 # AUDIT_UNIVERSAL.md — Gesamt-Audit für jedes Projekt
 
-Stand 2026-12-08. Bestellt vom User: *„Der Audit-Prompt soll immer für alle Projekte gelten … muss so angelegt werden, dass es das
+Stand 2026-12-12 (Modul TEILE, Fragen zu Doppelrolle, abgemeldet, Verträgen). Erstfassung 2026-12-08. Bestellt vom User: *„Der Audit-Prompt soll immer für alle Projekte gelten … muss so angelegt werden, dass es das
 Projekt scannt und dann sucht, welche Audits dafür angewendet werden müssen.“*
 Gilt für ein Audit auf Zuruf („mach ein Audit“, „Gesamt-Audit“, „Audit Modul X“). Das kleine Audit nach jeder PD bleibt in
 `Prompt_Handling.txt`. Werkzeuge und CI neu einrichten: `assets/audit-prompts/…_ANGEPASST.md`.
@@ -29,7 +29,7 @@ Kein `audit-projekt.json` da: Das Audit läuft trotzdem, mit den allgemeinen Mod
 
 1. Ein neuer Fehler, der in kein Modul passt, wird ein Eintrag: allgemein in den Katalog, projekteigen nach `eigene` im Projekt.
 2. Maßstab: Könnte ein anderes Projekt diesen Fehler auch haben? Ja → Katalog.
-3. Jeder behobene Fehler beantwortet: Welche Prüfung hätte ihn gefunden? Fehlt sie, wird sie gebaut und war einmal rot (PRÜFSTAND §S1).
+3. Jeder behobene Fehler nennt seine Fehlerart (WEB §37, Modul TEILE, oder eine andere Kennung) und beantwortet: Welche Prüfung hätte ihn gefunden? Fehlt sie, wird sie gebaut und war einmal rot (PRÜFSTAND §S1).
 4. Danach `node bin/audit-profil.mjs --check` und die Lern-Seite neu erzeugen (`--seite <datei>`).
 
 ## §U4 Abdeckung ehrlich bewerten  [A]
@@ -67,6 +67,8 @@ Fragen, die in jedem Modul helfen:
 - Was, wenn der Wert fehlt, leer, riesig, negativ, fremd oder veraltet ist?
 - Was, wenn zwei Geräte offen sind? Wenn das Netz weg ist?
 - Wer darf das nicht, und was hält ihn ab?
+- Was sieht ein Konto mit zwei Rollen? Was sieht jemand, der abgemeldet ist? Was passiert mit mehr Einträgen, als eine Seite fasst?
+- Wo übergeben sich zwei Teile etwas (Ereignis, Feld, Seite je Rolle)? Nennen beide es gleich?
 
 {{MODULE}}
 

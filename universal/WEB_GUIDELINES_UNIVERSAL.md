@@ -1,7 +1,7 @@
 # WEB_GUIDELINES_UNIVERSAL — verbindliche Standards für ALLE Web-Projekte
 
 > **QUELLE:** `CLAUDE_CODE_GUIDELINES/universal/WEB_GUIDELINES_UNIVERSAL.md` (DIES IST DIE QUELLE)
-> **STAND:** 2026-12-01 abends (§35 NEU: eine Quelle je Rolle — Baustein-Register, kein ratender Rückfall, Werte-Rolle im Namen, bin/code-wache.mjs als Hook, Wache und Audit); 2026-12-01 (§34 NEU: Zeitzonen — eine Umrechnung, Anzeige in Profil-Zone, kein fester Rückfall, Prüfliste 16 Fehlerquellen, bin/tz-check.mjs); davor 2026-11-28 (§33 NEU: toter Code — Werkzeug, Kategorien T1–T10, nach dem Löschen erneut suchen, Wache); davor 2026-11-15 (§32 NEU: Speichern im Hintergrund, Löschen fragt, Medien vorladen, nie still kappen); davor 2026-11-11 (§30 NEU: was andere ändern können, erscheint live); davor 2026-11-06 (§10 Lesefolge in der CLAUDE.md statt Startblock, §14 Findbares entfällt, §16 Wortlaut in KERN.md); 2026-11-06 (Regeln aus der Fehler-Auswertung WingsOfFury: §0, §1, §5, §6, §8, §13, §15, §21; Anhang berichtigt); davor 2026-10-30 (§13 + §14: Verweis auf PERFORMANCE_UNIVERSAL.md, Leistungs-Zeilen im Steckbrief); davor 2026-10-29 (§29 NEU: Dialoge sind app-spezifisch, nie generisch); davor 2026-10-28 (§21 Regel 7 NEU: jedes Mockup ist über den Project Hub erreichbar); davor 2026-10-24 (§28 NEU: Auth Guard — Seiten mit Anmeldepflicht sind ohne Anmeldung gesperrt); davor 2026-10-23 (§27 NEU: kein Layout Shift — Layout springt nicht durch kleine Änderungen); davor 2026-10-14 (Memo: Wertschätzung und Umgang); davor 2026-10-11 (§26 NEU: Chat-Nachrichten in Spalten, Häkchen nur wo nötig); davor 2026-10-11 (§25 NEU: Bot-Kontrolle — der Benutzer wird gerufen, nie umgangen); davor 2026-10-09 (§24 NEU: Dialog hochkant im Goldenen Schnitt, nutzt seine Höhe); davor 2026-10-08 (§23 NEU: ein Dialog passt ohne Scrollen auf den Bildschirm); davor 2026-10-06 (§22 NEU: Fehlermeldungen schließt der Benutzer — nie die Zeit); davor 2026-10-05 (§10: Kopf der WEITERMACHEN_PROMPT.txt ist der Startblock); davor 2026-10-04 (§21 NEU: ein Mockup ist Single Source of Truth — es lädt die Bausteine der App); davor 2026-09-29 (§20 NEU: Tooltips sprechen zum Benutzer und verdecken kein offenes Fenster); davor 2026-09-28 (§19 NEU: Kennung jedes Bedienelements; §18 NEU: Quick Buttons); davor 2026-09-27 (§17 NEU: Text-Werkstatt); davor 2026-09-22 (§2: Stufenziffer an mehrstufigen Schaltern); davor 2026-09-05
+> **STAND:** 2026-12-12 (§37 NEU: Verträge zwischen Teilen — 9 Fehlerarten, Ereignis-/Feld-Vertrag, Seiten-Paare, Zuhörer, Konsole sauber, Rollen-Matrix, große Testdaten; §35 Tabelle um V1/V2); 2026-12-01 abends (§35 NEU: eine Quelle je Rolle — Baustein-Register, kein ratender Rückfall, Werte-Rolle im Namen, bin/code-wache.mjs als Hook, Wache und Audit); 2026-12-01 (§34 NEU: Zeitzonen — eine Umrechnung, Anzeige in Profil-Zone, kein fester Rückfall, Prüfliste 16 Fehlerquellen, bin/tz-check.mjs); davor 2026-11-28 (§33 NEU: toter Code — Werkzeug, Kategorien T1–T10, nach dem Löschen erneut suchen, Wache); davor 2026-11-15 (§32 NEU: Speichern im Hintergrund, Löschen fragt, Medien vorladen, nie still kappen); davor 2026-11-11 (§30 NEU: was andere ändern können, erscheint live); davor 2026-11-06 (§10 Lesefolge in der CLAUDE.md statt Startblock, §14 Findbares entfällt, §16 Wortlaut in KERN.md); 2026-11-06 (Regeln aus der Fehler-Auswertung WingsOfFury: §0, §1, §5, §6, §8, §13, §15, §21; Anhang berichtigt); davor 2026-10-30 (§13 + §14: Verweis auf PERFORMANCE_UNIVERSAL.md, Leistungs-Zeilen im Steckbrief); davor 2026-10-29 (§29 NEU: Dialoge sind app-spezifisch, nie generisch); davor 2026-10-28 (§21 Regel 7 NEU: jedes Mockup ist über den Project Hub erreichbar); davor 2026-10-24 (§28 NEU: Auth Guard — Seiten mit Anmeldepflicht sind ohne Anmeldung gesperrt); davor 2026-10-23 (§27 NEU: kein Layout Shift — Layout springt nicht durch kleine Änderungen); davor 2026-10-14 (Memo: Wertschätzung und Umgang); davor 2026-10-11 (§26 NEU: Chat-Nachrichten in Spalten, Häkchen nur wo nötig); davor 2026-10-11 (§25 NEU: Bot-Kontrolle — der Benutzer wird gerufen, nie umgangen); davor 2026-10-09 (§24 NEU: Dialog hochkant im Goldenen Schnitt, nutzt seine Höhe); davor 2026-10-08 (§23 NEU: ein Dialog passt ohne Scrollen auf den Bildschirm); davor 2026-10-06 (§22 NEU: Fehlermeldungen schließt der Benutzer — nie die Zeit); davor 2026-10-05 (§10: Kopf der WEITERMACHEN_PROMPT.txt ist der Startblock); davor 2026-10-04 (§21 NEU: ein Mockup ist Single Source of Truth — es lädt die Bausteine der App); davor 2026-09-29 (§20 NEU: Tooltips sprechen zum Benutzer und verdecken kein offenes Fenster); davor 2026-09-28 (§19 NEU: Kennung jedes Bedienelements; §18 NEU: Quick Buttons); davor 2026-09-27 (§17 NEU: Text-Werkstatt); davor 2026-09-22 (§2: Stufenziffer an mehrstufigen Schaltern); davor 2026-09-05
 >
 > **Status: VERBINDLICH** für jedes HTML/CSS/JS-Projekt, dessen `CLAUDE.md`
 > auf diese Datei zeigt. Abgeleitet aus `JAVA_GUIDELINES_UNIVERSAL.md`
@@ -1298,6 +1298,8 @@ wo niemand testet. Deshalb eine Stelle, alle Fälle und ein Test, der sie findet
 | F1 | Feldname in anderer Schreibweise als die Feldliste (`first_name`, Liste kennt `firstname`); Liste = Text-Werte aus `felderQuellen` | die Form der Liste; gleiche Schreibweise anderer Bedeutung mit Grund in die Ausnahmen |
 | F2 | Feldliste selbst mit zwei Formen (`created_at` und `createdAt`) | eine Form je Bedeutung festlegen |
 | G1 | Abfrage mit `limit(N)` (N > 1) ohne Weiterblättern (`startAfter` …) und ohne Vergleich `.size >= N` → Einträge über N verschwinden still (Beleg: Wallet-Verlauf endete nach 100) | „Mehr laden“, oder Hinweis „es gibt mehr“ (N + 1 lesen); gewollte Grenze (Stapel-Lauf, „die letzten 20“) mit Grund in die Ausnahmen. Im Browser zusätzlich ein Klicktest mit mehr Einträgen als eine Seite |
+| V1 | Empfänger eines eigenen Ereignisses liest ein `detail`-Feld, das kein Sender schickt (Beleg: Empfänger las `blockedUserId`, gesendet wurde `blockedUid`) | Feldname des Senders; ein Sender je Ereignis (§37 Nr. 1) |
+| V2 | eigenes Ereignis auf `window`/`document` wird empfangen, aber nirgends gesendet | toten Empfänger löschen oder Sender unter dem richtigen Namen |
 
 Gewollte Doppel: Browser-Spiegel einer Server-Datei, die ein Test vergleicht (`spiegel` in der Konfiguration,
 Kategorie S wie §33). Grenzen stehen im Werkzeug und in jedem Bericht: Muster ohne Datenfluss, Klone mit umbenannten
@@ -1355,6 +1357,69 @@ Stellen beim Lesen nicht zuverlässig; ein Werkzeug, das nach jeder Änderung vo
 **Warum:** Zeichenfehler sind billig zu finden und teuer zu suchen: Die Meldung erscheint weit weg von der Ursache
 („Unexpected token“ in einer anderen Datei, `$'\r': command not found`, eine Regel, die einfach nicht greift). Ein
 Werkzeug, das vorher läuft, nennt Datei:Zeile:Spalte, bevor jemand sucht.
+
+---
+
+## §37 Verträge zwischen Teilen: Ereignisse, Felder, Seiten-Paare, Zuhörer, Konsole, Rollen, große Daten  [A/B]
+
+> **Verbindlich ab 2026-12-12**, bestellt vom User im Projekt myLangSite: *„… später soll das in die universellen
+> Guidelines übernommen werden, sodass jedes Projekt denselben Audit hat und dort solche Fehler nicht auch auftreten
+> können.“* Anlass: Die Audits vom 08. bis 12.12. fanden über hundert Fehler in acht Bereichen. Fast alle saßen nicht
+> IN einem Teil, sondern ZWISCHEN zwei Teilen: ein Ereignis mit anderem Feldnamen als sein Empfänger (ein gesperrter
+> Chat schloss nie), eine Schüler-Seite zu 94 % gleich der Lehrer-Seite, aber nur eine repariert, ein Filter mit acht
+> Zuhörern nach dem dritten Neuzeichnen, eine Wallet-Seite, die abgemeldet ewig lud, ein Verlauf, der nach 100 Einträgen
+> still endete. Kein Logiktest war rot, weil jedes Teil allein richtig war.
+
+**Die 9 Fehlerarten** (Fehlerkatalog Modul `TEILE`, `universal/audit/katalog-1.mjs`, mit Erkennen/Vermeiden/Prüfen):
+
+| Art | Katalog | Kurz |
+|---|---|---|
+| VERTRAG | TEILE-01 | Sender und Empfänger nennen dasselbe Feld verschieden |
+| KOPIE | TEILE-02 | Fassung je Rolle läuft auseinander |
+| LEERAUFRUF | TEILE-03 | gelöschte Funktion wird aufgerufen, ein Fangblock verschluckt es |
+| SCHEINTOT | TEILE-04 | toter Code, den ein gleicher Name anderswo lebendig wirken lässt |
+| ZUHOERER | TEILE-05 | Neuzeichnen bindet Zuhörer erneut |
+| ROLLE | TEILE-06 | Rolle aus zwei Quellen oder Seite ohne Rollen-Prüfung |
+| GRENZE | TEILE-07 | Liste endet still bei N, Zustand ohne Anzeige |
+| WETTLAUF | TEILE-08 | alte Antwort überschreibt neue, Laden nacheinander |
+| TEXT | TEILE-09 | fester Text in einer Sprache, veralteter Kommentar |
+
+Die Kürzel T1–T10 (§33) und Z/D/R (§35) bleiben; die Arten ordnen sie ein (T10 = LEERAUFRUF, D4 = KOPIE, R = ROLLE).
+
+1. **Ereignis-Vertrag.** Je eigenes Ereignis gibt es EINEN Sender oder eine Sende-Funktion. Empfänger lesen nur
+   Felder, die der Sender schickt. Werkzeug: code-wache V1 (Empfänger liest Feld, das kein Sender schickt), V2
+   (Ereignis ohne Sender). Ein gebrochener Vertrag bekommt dazu einen Klicktest, der die Wirkung beim Empfänger prüft.
+2. **Feldnamen-Vertrag.** Gelesene Daten-Felder haben die Schreibweise der Feldliste des Projekts. Werkzeug: code-wache
+   F1/F2 (`felderQuellen` in `code-wache.json`).
+3. **Seiten-Paare.** Zwei Seiten oder Dateien, deren Namen sich nur in der Rolle unterscheiden, sind höchstens 30 %
+   gleich; sonst ein Baustein, der Unterschied als Einstellung. Werkzeug: code-wache D4, liest auch `<script>` in HTML.
+4. **Zuhörer einmal.** Was neu gezeichnet wird, bindet nicht neu: einmal am festen Elternteil binden oder vorher
+   abhängen. Prüfung im Browser: ein Startskript in jedem Klicktest zählt Zuhörer je Element und Ereignis; ein zweiter
+   mit gleichem Quelltext ohne Abhängen macht den Ablauf rot.
+5. **Konsole sauber.** Jeder Klicktest ist rot bei Seitenfehler, `TypeError`, `ReferenceError`, „is not a function“,
+   auch wenn ein Fangblock ihn nur als Warnung ausgibt. Geduldete Meldungen stehen mit Grund in einer Altlasten-Liste,
+   die nur kleiner wird. Ein Fangblock um einen Aufruf meldet Programmfehler laut (TEILE-03).
+6. **Rollen-Matrix.** Jede Seite mit Anmeldung × jede Rolle × **Konto mit zwei Rollen** × **abgemeldet** hat ein
+   erwartetes Ergebnis: Inhalt, Hinweis oder Umleitung. Nie ein Ladekreis über 10 s. Betrag oder Name im Kopf = Wert
+   der Seite. Ausnahmen in der Matrix mit Grund und Ziel. Die Rolle kommt aus der einen Quelle (§35 Nr. 3).
+7. **Große Testdaten.** Jede Liste hat einen Klicktest mit mehr Einträgen als eine Seite fasst (Saat z. B. 150).
+   Erwartet: alle Einträge nach dem Nachladen, oder ein sichtbarer Hinweis „es gibt mehr“. Werkzeug: code-wache G1.
+8. **Letzte Antwort zeichnet.** Wer nach einem Warten zeichnet, prüft, ob seine Anfrage noch die jüngste ist
+   (laufende Nummer, Abbrechen). Unabhängiges lädt gleichzeitig. Prüfung: Klicktests mit zufällig verzögerten Antworten.
+9. **Jeder Fund bekommt seine Art und seinen Test.** Ein behobener Fehler nennt seine Art (Tabelle oben) und die
+   Prüfung, die ihn künftig findet. Fehlt sie, wird sie gebaut und war einmal rot gegen den alten Fehler
+   (PRÜFSTAND §S1). Die Prüfung gehört in das allgemeine Werkzeug (code-wache), wenn sie ohne Browser geht; sonst in
+   die Klicktest-Bibliothek des Projekts und als Satz hierher.
+10. **Audit nach Bereichen.** Ein großes Audit läuft je Bereich (z. B. Chat, Kalender, Dialoge, Profil, Buchung,
+    Seitenschutz, Übersicht, Verwaltung): zuerst die Werkzeuge oben, dann Lesen nur für den Rest, Prüfliste = die 9
+    Arten, immer mit Doppelrolle und abgemeldet. Gelöschte Zeilen und Doppel werden vorher/nachher gezählt.
+
+**Grenzen:** Die Werkzeuge sehen Muster, keinen Datenfluss. Feldnamen, die erst zur Laufzeit entstehen, und Seiten,
+die kein Klicktest besucht, bleiben unsichtbar. Darum bleibt das Lesen je Bereich.
+
+**Warum:** Ein Fehler zwischen zwei Teilen fällt keinem der beiden Teile auf. Er zeigt sich nur, wenn beide zusammen
+laufen, mit einer zweiten Rolle, ohne Anmeldung oder mit mehr Daten als beim Entwickeln. Genau diese Fälle testet
+niemand von Hand.
 
 ---
 

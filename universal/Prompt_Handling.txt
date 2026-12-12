@@ -2,7 +2,8 @@
 Prompt_Handling.txt — projektneutral
 ==============================================================================
 QUELLE: CLAUDE_CODE_GUIDELINES/universal/Prompt_Handling.txt  (DIES IST DIE QUELLE)
-STAND:  2026-11-06 (geteilt: Frage-Format, Abschluss-Block, Orte, Einstieg stehen jetzt in KERN.md, das in jeder
+STAND:  2026-12-12 (Audit nach jeder PD: 9 Fehlerarten, Doppelrolle und abgemeldet, jeder Fund mit Art und Test;
+        vorher 2026-12-08 Slopsquatting). 2026-11-06 (geteilt: Frage-Format, Abschluss-Block, Orte, Einstieg stehen jetzt in KERN.md, das in jeder
         Sitzung lädt; Startblock abgelöst). Frühere Stände: Git.
 Geladen über den Skill aufgaben-ablauf, nur bei Bedarf.
 Herkunft: herausgelöst aus GameLoop2\Prompt_Handling.txt (Stand 2026-09-04)
@@ -211,9 +212,20 @@ berührt hat, untersucht auf:
   - Zeit, Doppeltes, Rolle (seit 2026-12-01, WEB §35): code-wache --geaendert über die berührten Dateien;
     neue Funde (Z1–Z7, D1–D3, R1–R3) sind Befunde und werden in derselben PD behoben (Quelle aus dem
     Baustein-Register benutzen); Altfunde der berührten Dateien nennen, Baseline nur kleiner
+  - Verträge zwischen Teilen (seit 2026-12-12, WEB §37): die 9 Fehlerarten VERTRAG, KOPIE, LEERAUFRUF,
+    SCHEINTOT, ZUHOERER, ROLLE, GRENZE, WETTLAUF, TEXT (Katalog Modul TEILE) über die berührten Dateien. Jeder
+    berührte Ablauf wird auch mit einem Konto mit ZWEI Rollen und ABGEMELDET bedacht (Rollen-Matrix, wenn das
+    Projekt eine hat). Die Klicktests der berührten Abläufe laufen mit „Konsole sauber“ und Zuhörer-Zähler.
+    JEDER FUND BEKOMMT SEINE ART UND SEINEN TEST: in der progress-Datei steht je Befund die Art und die Prüfung,
+    die ihn künftig findet; fehlt sie, wird sie gebaut (einmal rot gegen den alten Fehler, PRÜFSTAND §S1).
   - Neue oder verschobene Felder (seit 2026-11-14, WEB §31): in welchem Dokument liegt das
     Feld, wer kann dieses Dokument lesen? Gilt auch, wenn die PD die Leseregel nicht berührt.
     Steht das Feld nicht in der Erlaubt-Liste der Sammlung: Befund HOCH.
+  - Neue Pakete und fremde Skript-Adressen (Slopsquatting, seit 2026-12-08): eine KI erfindet Paketnamen, Angreifer
+    registrieren sie. Jedes neue Paket (package.json, requirements, CDN) und jeder neue Host: existiert in der Registry
+    seit mindestens 90 Tagen, Name stimmt mit der offiziellen Doku des Anbieters überein, steht in der Lockdatei mit
+    Prüfsumme; CDN-Skripte mit exakter Version und integrity. Ungeprüft = Befund HOCH. Werkzeug und Liste geprüfter
+    Namen je Projekt (myLangSite: code-audit Modul G, doc/audit/pakete-geprueft.json).
   - Geld, Buchungen, Rechte am Server (seit 2026-11-18): jede berührte Server-Funktion gegen
     GELD_RECHTE_UNIVERSAL.md §G1–§G17 prüfen (ein Eingang, Rechte je Objekt, Erlaubt-Liste,
     Server rechnet, Zustände, unklarer Ausgang, Abgleich, Beleg, Transaktion, Grenzen, Inventar,
