@@ -1,0 +1,396 @@
+#!/usr/bin/env node
+// fouc-wache.mjs — findet Seiten, die beim Öffnen oder Neuladen kurz ungestylt oder springend erscheinen
+// (FOUC = „Flash of Unstyled Content“: Knöpfe ohne Aussehen, Text in falscher Schrift, Leisten, die nachrücken).
+// Regel: WEB_GUIDELINES_UNIVERSAL.md §39. Entstanden 2026-12-16 (Projekt German, User: „Glitches beim Laden, weil das
+// CSS noch nicht geladen ist, bevor der Inhalt angezeigt wird … passiert nicht nur in diesem Projekt“).
+//
+// AUFRUF (im Projekt-Root oder mit --root <ordner>):
+//   node <guidelines>/bin/fouc-wache.mjs                 Quelltext-Prüfung (ohne Browser, schnell, auch in der CI)
+//   node <guidelines>/bin/fouc-wache.mjs --browser       zusätzlich jede Seite in Chrome ohne Fenster laden und messen
+//   Optionen: --seiten a.html,b.html · --muster <regex> · --ohne <regex> (Ordner/Seiten auslassen, zusätzlich)
+//             --json · --alt (Altbestand einzeln zeigen) · --baseline-schreiben · --rot (Selbstprobe)
+//             --latenz <ms> (Browser: künstliche Netz-Verzögerung je Anfrage, Standard 80) · --timeout <ms> je Seite
+//             --reparieren [--schreiben] (nur Q-PAAR: fehlende <link> vor </head> eintragen; ohne --schreiben Trockenlauf)
+//   Ausnahmen mit Grund: <root>/fouc-wache.allow.txt   Zeile: REGEL | schlüssel  # Grund
+//   Altbestand (Ratsche, wird nur kleiner): <root>/fouc-wache.baseline.json
+//   Exit: 0 = keine neuen Fehler · 1 = neue Fehler · 2 = Bedienfehler
+//
+// REGELN (F = Fehler, W = Warnung). Q = Quelltext, B = Browser.
+//   Q-BODY-CSS   F  <link rel="stylesheet"> steht im <body>: alles darüber erscheint ungestylt, bis die Datei da ist
+//   Q-ASYNC-CSS  F  Stylesheet absichtlich nicht blockierend (media="print" onload=…, rel=preload as=style onload=…)
+//                   ohne dass das nötige CSS schon inline im <head> steht -> Seite blitzt ungestylt auf
+//   Q-JS-CSS     W  Skript hängt zur Laufzeit ein <link rel=stylesheet> ein. Script-eingefügte Stylesheets blockieren das
+//                   Zeichnen NICHT. Ob es sichtbar wird, misst B-SPAET-CSS; im Quelltext nur der Hinweis
+//   Q-IMPORT     W  @import in CSS: die Datei wird erst nach der ersten geladen (Wasserfall, späteres erstes Bild)
+//   Q-PAAR       F  Projekt-Paar verletzt: Seite lädt Skript X, aber das Pflicht-CSS Y steht nicht im <head>
+//                   (<root>/fouc-wache.json: {"paare":[{"skript":"js/x.js","css":["css/x.css"]}], "ohne":"<regex>"}).
+//                   Das ist der projektspezifische Teil: Module, die Oberfläche bauen, haben ihr CSS als Datei.
+//                   --reparieren zeigt die fehlenden <link> (Trockenlauf), --reparieren --schreiben trägt sie vor </head> ein.
+//   Q-FONT       W  @font-face ohne font-display (Text unsichtbar bis die Schrift da ist) bzw. Google-Fonts-Link ohne display=
+//   B-SPAET-CSS  F  ein Stylesheet, das das Zeichnen nicht blockiert hat (renderBlockingStatus „non-blocking“ oder per
+//                   Skript eingefügt), trifft beim Eintreffen sichtbare Elemente: genau diese sahen vorher anders aus
+//   B-SPAET-STYLE F ein <style> kommt NACH dem ersten Bild und trifft schon sichtbare Elemente (Skript baut erst die
+//                   Knöpfe, dann ihr CSS)
+//   B-SPRUNG     W  Layout-Verschiebung beim Laden ohne Benutzer-Eingabe (CLS-Summe > 0,01; Quelle genannt). F ab 0,1
+//   B-ZUSTAND    W  Klassen an <html>/<body> wechseln NACH dem ersten Bild (gespeicherte Einstellung wird zu spät
+//                   angewandt: Seite erscheint erst im Standard-Zustand, dann umgeschaltet)
+//
+// GRENZEN: Der Browser-Teil misst ein Fenster 1280×900, frisches Profil (kein Cache = schlimmster Fall), eine
+//   Verzögerung je Anfrage (--latenz). Inhalte hinter Anmeldung sieht er nur, soweit die Seite ohne Anmeldung zeichnet.
+//   Was nur auf dem Telefon oder nach Klick erscheint, bleibt eine Klicktest-Zeile.
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync, rmSync, mkdtempSync } from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+
+const args = process.argv.slice(2);
+const opt = (n) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : null; };
+const has = (n) => args.includes(n);
+const ROOT = path.resolve(opt('--root') || process.cwd());
+const OHNE_STD = /(^|\/)(node_modules|\.git|\.vercel|\.firebase|graphify-out|Legacy|legacy|Related Projekts|mockups|sources|Guidelines|doc|docs|bin|tools|test|tests|coverage|dist-test|functions|assets\/audit-prompts|Übungen Ideen)(\/|$)/;
+const KONF = existsSync(path.join(ROOT, 'fouc-wache.json')) ? JSON.parse(readFileSync(path.join(ROOT, 'fouc-wache.json'), 'utf8')) : {};
+const OHNE_EXTRA = opt('--ohne') || KONF.ohne ? new RegExp([opt('--ohne'), KONF.ohne].filter(Boolean).join('|')) : null;
+
+// ---------------------------------------------------------------- Dateien
+function walk(dir, out = []) {
+  for (const n of readdirSync(dir)) {
+    const abs = path.join(dir, n);
+    const rel = path.relative(ROOT, abs).split(path.sep).join('/');
+    if (OHNE_STD.test(rel) || (OHNE_EXTRA && OHNE_EXTRA.test(rel))) continue;
+    let st; try { st = statSync(abs); } catch { continue; }
+    if (st.isDirectory()) walk(abs, out); else out.push(rel);
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- Quelltext-Regeln
+const STYLESHEET_LINK = /<link\b[^>]*\brel\s*=\s*["']?stylesheet\b[^>]*>/gi;
+export function pruefeHtml(rel, html) {
+  const f = [];
+  const zeile = (idx) => html.slice(0, idx).split('\n').length;
+  const ohneKommentar = html.replace(/<!--[\s\S]*?-->/g, (m) => m.replace(/[^\n]/g, ' '));
+  const bodyAt = ohneKommentar.search(/<body\b/i);
+  const headEnd = ohneKommentar.search(/<\/head>/i);
+  const headInline = ohneKommentar.slice(0, headEnd < 0 ? 0 : headEnd).match(/<style\b[^>]*>([\s\S]*?)<\/style>/gi) || [];
+  const inlineCss = headInline.join('').replace(/<\/?style[^>]*>/gi, '').trim().length;
+  for (const m of ohneKommentar.matchAll(STYLESHEET_LINK)) {
+    const tag = m[0]; const href = (/href\s*=\s*["']([^"']+)/i.exec(tag) || [])[1] || '?';
+    if (bodyAt >= 0 && m.index > bodyAt) f.push({ regel: 'Q-BODY-CSS', key: `${rel}|${href}`, text: `${rel}:${zeile(m.index)} Stylesheet ${href} steht im <body> — gehört in den <head>` });
+    if (/\bmedia\s*=\s*["']print["'][^>]*\bonload\s*=/i.test(tag) && inlineCss < 200) f.push({ regel: 'Q-ASYNC-CSS', key: `${rel}|${href}`, text: `${rel}:${zeile(m.index)} ${href} lädt absichtlich spät (media=print onload), ohne Inline-CSS im <head>` });
+  }
+  for (const m of ohneKommentar.matchAll(/<link\b[^>]*\brel\s*=\s*["']?preload\b[^>]*\bas\s*=\s*["']?style\b[^>]*\bonload\s*=[^>]*>/gi)) {
+    const href = (/href\s*=\s*["']([^"']+)/i.exec(m[0]) || [])[1] || '?';
+    if (inlineCss < 200) f.push({ regel: 'Q-ASYNC-CSS', key: `${rel}|${href}`, text: `${rel}:${zeile(m.index)} ${href} lädt per preload+onload, ohne Inline-CSS im <head>` });
+  }
+  for (const m of ohneKommentar.matchAll(/<link\b[^>]*href\s*=\s*["'](https:\/\/fonts\.googleapis\.com\/css[^"']*)["'][^>]*>/gi)) {
+    if (!/[?&]display=/.test(m[1])) f.push({ regel: 'Q-FONT', key: `${rel}|googlefonts`, text: `${rel}:${zeile(m.index)} Google-Fonts-Link ohne &display=swap (Text unsichtbar, bis die Schrift da ist)` });
+  }
+  return f;
+}
+
+export function pruefeCss(rel, css) {
+  const f = [];
+  const ohne = css.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+  const zeile = (idx) => ohne.slice(0, idx).split('\n').length;
+  for (const m of ohne.matchAll(/@import\s+(?:url\()?\s*["']?([^"')\s;]+)/gi)) f.push({ regel: 'Q-IMPORT', key: `${rel}|${m[1]}`, text: `${rel}:${zeile(m.index)} @import ${m[1]} — lädt erst nach dieser Datei; besser als eigener <link> im <head>` });
+  for (const m of ohne.matchAll(/@font-face\s*\{([^}]*)\}/gi)) {
+    if (!/font-display\s*:/i.test(m[1])) { const fam = (/font-family\s*:\s*["']?([^"';]+)/i.exec(m[1]) || [])[1] || '?'; f.push({ regel: 'Q-FONT', key: `${rel}|${fam.trim()}`, text: `${rel}:${zeile(m.index)} @font-face „${fam.trim()}“ ohne font-display (swap oder optional)` }); }
+  }
+  return f;
+}
+
+export function pruefeJs(rel, js) {
+  const f = [];
+  const ohne = js.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' ')).replace(/(^|[^:'"\\])\/\/[^\n]*/g, (m, a) => a + ' '.repeat(m.length - a.length));
+  const zeile = (idx) => ohne.slice(0, idx).split('\n').length;
+  // createElement('link') und in der Nähe (8 Zeilen) rel = 'stylesheet' -> Laufzeit-Stylesheet
+  for (const m of ohne.matchAll(/createElement\(\s*["']link["']\s*\)/g)) {
+    const fenster = ohne.slice(m.index, m.index + 600);
+    if (/rel\s*=\s*["']stylesheet["']|setAttribute\(\s*["']rel["']\s*,\s*["']stylesheet["']/.test(fenster)) {
+      const href = (/href\s*=\s*([^;\n]+)/.exec(fenster) || [])[1] || '?';
+      f.push({ regel: 'Q-JS-CSS', key: `${rel}|${href.trim().slice(0, 60)}`, text: `${rel}:${zeile(m.index)} hängt zur Laufzeit ein Stylesheet ein (${href.trim().slice(0, 60)}) — blockiert das Zeichnen nicht` });
+    }
+  }
+  for (const m of ohne.matchAll(/(insertAdjacentHTML|innerHTML\s*\+?=|document\.write)\s*\(?[^;]{0,200}<link[^>]*stylesheet/g)) {
+    f.push({ regel: 'Q-JS-CSS', key: `${rel}|html-link`, text: `${rel}:${zeile(m.index)} schreibt ein <link rel=stylesheet> per HTML-Text zur Laufzeit` });
+  }
+  return f;
+}
+
+function quelltext() {
+  const funde = [];
+  for (const rel of walk(ROOT)) {
+    const ext = path.extname(rel).toLowerCase();
+    if (!['.html', '.htm', '.css', '.js', '.mjs'].includes(ext)) continue;
+    if (/\.min\.(js|css)$|(^|\/)vendor\//.test(rel)) continue;
+    let t; try { t = readFileSync(path.join(ROOT, rel), 'utf8'); } catch { continue; }
+    if (ext === '.html' || ext === '.htm') funde.push(...pruefeHtml(rel, t), ...pruefePaare(rel, t));
+    else if (ext === '.css') funde.push(...pruefeCss(rel, t));
+    else funde.push(...pruefeJs(rel, t));
+  }
+  return funde;
+}
+
+// Q-PAAR: Pfade relativ zur Seite auflösen und mit dem Pfad ab Projekt-Root vergleichen.
+const abRoot = (rel, ref) => path.posix.normalize(path.posix.join(path.posix.dirname(rel), ref.split(/[?#]/)[0])).replace(/^\.\//, '');
+export function pruefePaare(rel, html, paare = KONF.paare || []) {
+  const f = []; const ohneK = html.replace(/<!--[\s\S]*?-->/g, '');
+  if (/<meta[^>]+http-equiv\s*=\s*["']refresh/i.test(ohneK)) return f; // Weiterleitung: zeigt nichts
+  const head = ohneK.slice(0, Math.max(0, ohneK.search(/<\/head>/i)));
+  const skripte = new Set([...ohneK.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map((m) => abRoot(rel, m[1])));
+  const links = new Set([...head.matchAll(STYLESHEET_LINK)].map((m) => (/href\s*=\s*["']([^"']+)/i.exec(m[0]) || [])[1]).filter(Boolean).map((h) => abRoot(rel, h)));
+  const fehlt = [];
+  for (const p of paare) {
+    if (!skripte.has(p.skript)) continue;
+    for (const c of p.css) if (!links.has(c) && !fehlt.includes(c)) { fehlt.push(c); f.push({ regel: 'Q-PAAR', key: `${rel}|${c}`, css: c, text: `${rel}: lädt ${p.skript}, aber ${c} steht nicht im <head> — Oberfläche erscheint kurz ungestylt` }); }
+  }
+  return f;
+}
+function reparieren(funde) {
+  const jeSeite = new Map();
+  for (const f of funde.filter((x) => x.regel === 'Q-PAAR')) { const rel = f.key.split('|')[0]; if (!jeSeite.has(rel)) jeSeite.set(rel, []); jeSeite.get(rel).push(f.css); }
+  const schreiben = has('--schreiben'); let n = 0;
+  for (const [rel, cssListe] of jeSeite) {
+    const abs = path.join(ROOT, rel); const t = readFileSync(abs, 'utf8'); const nl = t.includes('\r\n') ? '\r\n' : '\n';
+    const m = /([ \t]*)<\/head>/i.exec(t); if (!m) { console.log(`  ${rel}: kein </head>, übersprungen`); continue; }
+    const einzug = (/\n([ \t]*)<link\b[^>]*stylesheet[^>]*>\s*\n?[ \t]*<\/head>/i.exec(t) || [])[1] ?? (m[1] + '  ');
+    const tiefe = rel.split('/').length - 1;
+    const zeilen = cssListe.map((c) => `${einzug}<link rel="stylesheet" href="${'../'.repeat(tiefe)}${c}">`);
+    console.log(`  ${rel}: + ${cssListe.join(', ')}`); n += cssListe.length;
+    if (schreiben) writeFileSync(abs, t.slice(0, m.index) + zeilen.join(nl) + nl + t.slice(m.index));
+  }
+  console.log(`fouc-wache --reparieren: ${n} <link> in ${jeSeite.size} Seiten ${schreiben ? 'eingetragen' : '(Trockenlauf; mit --schreiben eintragen)'}`);
+  process.exit(0);
+}
+
+// ---------------------------------------------------------------- Browser
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.ico': 'image/x-icon',
+  '.woff': 'font/woff', '.woff2': 'font/woff2', '.ttf': 'font/ttf', '.otf': 'font/otf', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
+
+function serve(root) {
+  const server = http.createServer((req, res) => {
+    let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    if (p.endsWith('/')) p += 'index.html';
+    let abs = path.join(root, p);
+    if (!existsSync(abs) && existsSync(abs + '.html')) abs += '.html'; // saubere URLs (Vercel/Firebase cleanUrls)
+    if (!abs.startsWith(root) || !existsSync(abs) || statSync(abs).isDirectory()) { res.writeHead(404); res.end('404'); return; }
+    res.writeHead(200, { 'content-type': MIME[path.extname(abs).toLowerCase()] || 'application/octet-stream', 'cache-control': 'no-store' });
+    res.end(readFileSync(abs));
+  });
+  return new Promise((ok) => server.listen(0, '127.0.0.1', () => ok(server)));
+}
+
+function chromePath() {
+  const c = [process.env.CHROME_PATH, 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'];
+  for (const x of c) if (x && existsSync(x)) return x;
+  throw new Error('Chrome nicht gefunden (CHROME_PATH setzen)');
+}
+
+async function launch() {
+  const profile = mkdtempSync(path.join(os.tmpdir(), 'fouc-wache-profile-'));
+  const proc = spawn(chromePath(), ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + profile,
+    '--no-first-run', '--no-default-browser-check', '--disable-gpu', '--disable-extensions', '--window-size=1280,900'],
+  { stdio: ['ignore', 'ignore', 'pipe'] });
+  const wsUrl = await new Promise((ok, fail) => {
+    let buf = ''; const t = setTimeout(() => fail(new Error('Chrome startet nicht')), 20000);
+    proc.stderr.on('data', (d) => { buf += d; const m = /DevTools listening on (ws:\/\/\S+)/.exec(buf); if (m) { clearTimeout(t); ok(m[1]); } });
+  });
+  const ws = new WebSocket(wsUrl);
+  await new Promise((ok) => ws.addEventListener('open', ok, { once: true }));
+  let id = 0; const wait = new Map(); const listeners = new Set();
+  ws.addEventListener('message', (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.id && wait.has(msg.id)) { const w = wait.get(msg.id); wait.delete(msg.id); msg.error ? w.fail(new Error(msg.error.message)) : w.ok(msg.result); } else for (const l of listeners) l(msg);
+  });
+  const send = (method, params = {}, sessionId) => new Promise((ok, fail) => { const i = ++id; wait.set(i, { ok, fail }); ws.send(JSON.stringify({ id: i, method, params, sessionId })); });
+  const close = async () => {
+    try { await send('Browser.close'); } catch { /* schon zu */ }
+    await new Promise((ok) => { proc.once('exit', ok); setTimeout(ok, 3000); });
+    try { rmSync(profile, { recursive: true, force: true }); } catch { /* Windows hält Dateien kurz fest */ }
+  };
+  return { send, listeners, close };
+}
+
+// Läuft vor jedem Seiten-Skript. Sammelt in window.__fouc: spät eintreffende Stylesheets, die sichtbare Elemente treffen,
+// <style>-Blöcke nach dem ersten Bild, Layout-Verschiebungen, Klassenwechsel an html/body nach dem ersten Bild.
+const SONDE = `(() => {
+  const F = window.__fouc = { css: [], style: [], shifts: [], klassen: [], fcp: null };
+  const now = () => performance.now();
+  const painted = () => { if (F.fcp == null) { const e = performance.getEntriesByName('first-contentful-paint')[0]; if (e) F.fcp = e.startTime; } return F.fcp != null; };
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') F.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch (e) {}
+  const desc = (el) => { if (!el || !el.tagName) return '?'; let s = el.tagName.toLowerCase(); if (el.id) s += '#' + el.id; const c = typeof el.className === 'string' ? el.className.trim().split(/\\s+/).filter(Boolean).slice(0, 3) : []; if (c.length) s += '.' + c.join('.'); return s; };
+  const sichtbar = (el) => { if (!el.getClientRects().length) return false; const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false; const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.opacity !== '0'; };
+  // Welche sichtbaren (im ersten Bildschirm) Elemente trifft dieses Blatt? Pseudo-Zustände (:hover, ::before …) werden
+  // abgestreift: ihr Ziel-Element ist trotzdem betroffen. Medien-Regeln nur, wenn sie gerade gelten.
+  const treffer = (sheet) => {
+    const out = new Set(); const bsp = [];
+    const geh = (rules) => { for (const r of rules) {
+      if (r.cssRules && r.media) { if (r.media.mediaText && !matchMedia(r.media.mediaText).matches) continue; geh(r.cssRules); continue; }
+      if (r.cssRules && !r.selectorText) { geh(r.cssRules); continue; }
+      if (!r.selectorText || !r.style || !r.style.length) continue;
+      if ([...r.style].every((prop) => prop.startsWith('--'))) continue; // nur Variablen: allein nichts Sichtbares
+      const sel = r.selectorText.replace(/::?(hover|focus|focus-visible|focus-within|active|visited|before|after|placeholder|selection|marker|first-letter|first-line|-webkit-[a-z-]+|-moz-[a-z-]+)(\\([^)]*\\))?/g, '');
+      let els; try { els = document.querySelectorAll(sel.trim() || '*'); } catch (e) { continue; }
+      let n0 = out.size; for (const el of els) if (!out.has(el) && sichtbar(el)) out.add(el);
+      if (out.size > n0 && bsp.length < 3) bsp.push(r.selectorText.slice(0, 60));
+    } };
+    try { geh(sheet.cssRules); } catch (e) { return null; } // fremde Herkunft: nicht lesbar
+    return { n: out.size, bsp, els: [...out].slice(0, 3).map(desc) };
+  };
+  const skriptLinks = new WeakSet();
+  const mo = new MutationObserver((recs) => { for (const r of recs) {
+    if (r.type === 'attributes') { if (painted() && (r.target === document.documentElement || r.target === document.body)) {
+      const alt = new Set((r.oldValue || '').split(/\\s+/).filter(Boolean)); const neu = (r.target.className || '').split(/\\s+/).filter(Boolean);
+      const dazu = neu.filter((c) => !alt.has(c)); const weg = [...alt].filter((c) => !neu.includes(c));
+      if (dazu.length || weg.length) F.klassen.push({ el: r.target.tagName.toLowerCase(), t: Math.round(now()), dazu, weg });
+    } continue; }
+    for (const n of r.addedNodes) {
+      if (n.nodeName === 'LINK' && document.readyState !== 'loading') skriptLinks.add(n);
+      if (n.nodeName === 'STYLE' && painted()) {
+        const st = n; queueMicrotask(() => { if (!st.sheet) return; const t = treffer(st.sheet); if (t && t.n) F.style.push({ id: st.id || '', t: Math.round(now()), fcp: Math.round(F.fcp), ...t, text: st.textContent.trim().slice(0, 50) }); });
+      }
+    }
+  } });
+  mo.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+  // Ein <link> blockiert das Zeichnen nur, wenn der Parser ihn im <head> findet. Skript-Links und Links im <body> nicht.
+  document.addEventListener('load', (e) => {
+    const l = e.target; if (!l || l.nodeName !== 'LINK' || !/stylesheet/i.test(l.rel) || !l.sheet) return;
+    const entry = performance.getEntriesByName(l.href).slice(-1)[0];
+    const status = entry && entry.renderBlockingStatus;
+    const spaet = skriptLinks.has(l) || status === 'non-blocking' || (l.closest && l.closest('body'));
+    if (!spaet) return;
+    const t = treffer(l.sheet); if (t && t.n) F.css.push({ href: l.getAttribute('href'), t: Math.round(now()), fcp: F.fcp == null ? null : Math.round(F.fcp), status: status || '?', skript: skriptLinks.has(l), ...t });
+  }, true);
+  try { new PerformanceObserver((l) => { for (const e of l.getEntries()) { if (e.hadRecentInput) continue;
+    F.shifts.push({ v: e.value, t: Math.round(e.startTime), q: (e.sources || []).slice(0, 3).map((s) => desc(s.node)) }); } }).observe({ type: 'layout-shift', buffered: true }); } catch (e) {}
+})();`;
+
+async function browser(pages, root = ROOT) {
+  const server = await serve(root);
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const b = await launch();
+  const latenz = Number(opt('--latenz') || 80); const timeout = Number(opt('--timeout') || 15000);
+  const funde = []; const roh = {};
+  try {
+    for (const rel of pages) {
+      const { targetId } = await b.send('Target.createTarget', { url: 'about:blank' });
+      const { sessionId } = await b.send('Target.attachToTarget', { targetId, flatten: true });
+      let loaded = false;
+      const l = (m) => { if (m.sessionId === sessionId && m.method === 'Page.loadEventFired') loaded = true; };
+      b.listeners.add(l);
+      try {
+        for (const d of ['Page.enable', 'Network.enable']) await b.send(d, {}, sessionId);
+        await b.send('Network.emulateNetworkConditions', { offline: false, latency: latenz, downloadThroughput: -1, uploadThroughput: -1 }, sessionId);
+        await b.send('Network.setCacheDisabled', { cacheDisabled: true }, sessionId);
+        await b.send('Page.addScriptToEvaluateOnNewDocument', { source: SONDE }, sessionId);
+        await b.send('Page.navigate', { url: base + '/' + rel.split('/').map(encodeURIComponent).join('/') }, sessionId);
+        const t0 = Date.now(); while (!loaded && Date.now() - t0 < timeout) await new Promise((r) => setTimeout(r, 50));
+        await new Promise((r) => setTimeout(r, 1500 + latenz * 4)); // Nachlader (fetch -> Zustand, späte Module)
+        const r = await b.send('Runtime.evaluate', { expression: 'JSON.stringify(window.__fouc || null)', returnByValue: true }, sessionId);
+        const F = JSON.parse(r.result.value || 'null');
+        if (!F) { funde.push({ regel: 'B-FEHLT', key: rel, text: `${rel}: Sonde lief nicht (Seite leitet um oder lädt nicht)` }); continue; }
+        roh[rel] = F;
+        for (const c of F.css) funde.push({ regel: 'B-SPAET-CSS', key: `${rel}|${String(c.href).replace(/[?#].*$/, '')}`,
+          text: `${rel}: ${c.href} kam erst nach ${c.t} ms (${c.skript ? 'per Skript eingefügt' : 'nicht blockierend'}${c.fcp != null ? ', erstes Bild ' + c.fcp + ' ms' : ''}) und trifft ${c.n} sichtbare Elemente, z. B. ${c.els.join(', ')} (Regel ${c.bsp.join(' | ')})` });
+        for (const s of F.style) funde.push({ regel: 'B-SPAET-STYLE', key: `${rel}|${s.id || s.text.slice(0, 30)}`,
+          text: `${rel}: <style${s.id ? ' id=' + s.id : ''}> kam nach dem ersten Bild (${s.t} ms > ${s.fcp} ms) und trifft ${s.n} sichtbare Elemente, z. B. ${s.els.join(', ')}` });
+        const cls = F.shifts.reduce((a, s) => a + s.v, 0);
+        if (cls > 0.01) {
+          const q = [...new Set(F.shifts.flatMap((s) => s.q))].slice(0, 4).join(', ');
+          funde.push({ regel: cls >= 0.1 ? 'B-SPRUNG' : 'B-SPRUNG-W', key: rel, text: `${rel}: Layout springt beim Laden, CLS ${cls.toFixed(3)} in ${F.shifts.length} Schritten (Quelle: ${q || '?'})` });
+        }
+        const k = F.klassen.filter((x) => x.dazu.length || x.weg.length);
+        if (k.length) funde.push({ regel: 'B-ZUSTAND', key: rel, text: `${rel}: Klassen an <html>/<body> wechseln nach dem ersten Bild: ${k.slice(0, 3).map((x) => x.el + ' +' + x.dazu.join(' +') + (x.weg.length ? ' −' + x.weg.join(' −') : '') + ' @' + x.t + 'ms').join('; ')}` });
+      } catch (e) {
+        funde.push({ regel: 'B-FEHLT', key: rel, text: `${rel}: ${e.message}` });
+      } finally {
+        b.listeners.delete(l);
+        try { await b.send('Target.closeTarget', { targetId }); } catch { /* zu */ }
+      }
+      process.stderr.write('.');
+    }
+  } finally { process.stderr.write('\n'); await b.close(); server.close(); }
+  return { funde, roh };
+}
+
+// ---------------------------------------------------------------- Auswertung
+const WARN = new Set(['Q-JS-CSS', 'Q-IMPORT', 'Q-FONT', 'B-SPRUNG-W', 'B-ZUSTAND']);
+function ausnahmen() {
+  const d = path.join(ROOT, 'fouc-wache.allow.txt'); if (!existsSync(d)) return [];
+  return readFileSync(d, 'utf8').split('\n').map((z) => z.trim()).filter((z) => z && !z.startsWith('#')).map((z) => {
+    const [teil, grund] = z.split(/\s+#\s*/); const [regel, key] = teil.split('|').map((s) => s.trim()); const k = teil.slice(teil.indexOf('|') + 1).trim();
+    return { regel, key: k || key, grund: (grund || '').trim() };
+  });
+}
+
+function auswerten(funde) {
+  const allow = ausnahmen();
+  const ohneGrund = allow.filter((a) => !a.grund);
+  if (ohneGrund.length) { console.log('fouc-wache: Ausnahme ohne Grund: ' + ohneGrund.map((a) => a.regel + ' | ' + a.key).join(', ')); process.exit(2); }
+  const id = (f) => f.regel + '|' + f.key;
+  const echt = funde.filter((f) => !allow.some((a) => a.regel === f.regel && (a.key === f.key || (a.key.endsWith('*') && f.key.startsWith(a.key.slice(0, -1))))));
+  const fehler = echt.filter((f) => !WARN.has(f.regel)); const warn = echt.filter((f) => WARN.has(f.regel));
+  const baseP = path.join(ROOT, 'fouc-wache.baseline.json');
+  if (has('--baseline-schreiben')) { writeFileSync(baseP, JSON.stringify(fehler.map(id).sort(), null, 1) + '\n'); console.log(`fouc-wache: Baseline geschrieben (${fehler.length} Altfunde).`); process.exit(0); }
+  const base = new Set(existsSync(baseP) ? JSON.parse(readFileSync(baseP, 'utf8')) : []);
+  const neu = fehler.filter((f) => !base.has(id(f)));
+  if (has('--json')) { console.log(JSON.stringify({ neu, alt: fehler.filter((f) => base.has(id(f))), warn }, null, 1)); process.exit(neu.length ? 1 : 0); }
+  for (const f of (has('--alt') ? fehler : neu)) console.log(`  F ${f.regel.padEnd(13)} ${f.text}${base.has(id(f)) ? '  (Altbestand)' : ''}`);
+  for (const f of warn) console.log(`  W ${f.regel.padEnd(13)} ${f.text}`);
+  const weg = [...base].filter((b) => !fehler.some((f) => id(f) === b));
+  if (weg.length) console.log(`fouc-wache: ${weg.length} Altfunde behoben -> --baseline-schreiben`);
+  console.log(`fouc-wache: ${neu.length ? 'FEHLER' : 'ok'} — neu ${neu.length}, Altbestand ${fehler.length - neu.length}, Warnungen ${warn.length}`);
+  process.exit(neu.length ? 1 : 0);
+}
+
+// ---------------------------------------------------------------- Selbstprobe
+async function rot() {
+  const tmp = mkdtempSync(path.join(os.tmpdir(), 'fouc-rot-'));
+  const w = (n, t) => writeFileSync(path.join(tmp, n), t);
+  // schlecht.html: Knopf sofort da, CSS per Skript; <style> nach dem ersten Bild; Klasse nach dem Bild; Sprung.
+  w('knopf.css', '.knopf{background:#c00;color:#fff;padding:12px 20px;border-radius:8px}');
+  w('schlecht.html', '<!DOCTYPE html><html><head><meta charset="utf-8"><title>x</title></head><body><p>Hallo</p><button class="knopf">Los</button>'
+    + '<div id="platz"></div><link rel="stylesheet" href="spaet.css">'
+    + '<script>var l=document.createElement("link");l.rel="stylesheet";l.href="knopf.css";document.head.appendChild(l);'
+    + 'setTimeout(function(){var s=document.createElement("style");s.textContent="p{color:red}";document.head.appendChild(s);'
+    + 'document.body.classList.add("dunkel");var d=document.createElement("div");d.style.height="300px";document.body.insertBefore(d,document.body.firstChild);},300);</script></body></html>');
+  w('spaet.css', 'p{font-size:20px}');
+  w('gut.html', '<!DOCTYPE html><html class="dunkel"><head><meta charset="utf-8"><title>x</title><link rel="stylesheet" href="knopf.css"></head><body><p>Hallo</p><button class="knopf">Los</button></body></html>');
+  w('a.css', '@import url("knopf.css");\n@font-face{font-family:X;src:url(x.woff2)}');
+  const fehler = [];
+  const q = [...pruefeHtml('schlecht.html', readFileSync(path.join(tmp, 'schlecht.html'), 'utf8')),
+    ...pruefeCss('a.css', readFileSync(path.join(tmp, 'a.css'), 'utf8')),
+    ...pruefeJs('x.js', 'var l = document.createElement("link");\nl.rel = "stylesheet"; l.href = "y.css";')];
+  const paar = [{ skript: 'js/m.js', css: ['css/m.css'] }];
+  if (!pruefePaare('sub/a.html', '<html><head></head><body><script src="../js/m.js"></script></body></html>', paar).length) fehler.push('Q-PAAR feuert nicht');
+  if (pruefePaare('sub/a.html', '<html><head><link rel="stylesheet" href="../css/m.css"></head><body><script src="../js/m.js"></script></body></html>', paar).length) fehler.push('Q-PAAR meldet ein erfülltes Paar');
+  for (const r of ['Q-BODY-CSS', 'Q-IMPORT', 'Q-FONT', 'Q-JS-CSS']) if (!q.some((f) => f.regel === r)) fehler.push(r + ' feuert nicht');
+  if (pruefeHtml('gut.html', readFileSync(path.join(tmp, 'gut.html'), 'utf8')).length) fehler.push('gut.html meldet Quelltext-Funde');
+  const { funde } = await browser(['schlecht.html', 'gut.html'], tmp);
+  for (const r of ['B-SPAET-CSS', 'B-SPAET-STYLE', 'B-ZUSTAND']) if (!funde.some((f) => f.regel === r && f.key.startsWith('schlecht'))) fehler.push(r + ' feuert nicht');
+  if (!funde.some((f) => /^B-SPRUNG/.test(f.regel) && f.key === 'schlecht.html')) fehler.push('B-SPRUNG feuert nicht');
+  const gutF = funde.filter((f) => f.key.startsWith('gut'));
+  if (gutF.length) fehler.push('gut.html meldet: ' + gutF.map((f) => f.regel).join(', '));
+  rmSync(tmp, { recursive: true, force: true });
+  console.log(fehler.length ? 'fouc-wache --rot: FEHLER\n  ' + fehler.join('\n  ') : 'fouc-wache --rot: ok (jede Regel feuert am schlechten Beispiel, das gute bleibt still)');
+  process.exit(fehler.length ? 1 : 0);
+}
+// ---------------------------------------------------------------- Start
+if (has('--rot')) { await rot(); } else {
+  if (!existsSync(ROOT)) { console.log('fouc-wache: Ordner fehlt: ' + ROOT); process.exit(2); }
+  const funde = quelltext();
+  if (has('--reparieren')) reparieren(funde);
+  if (has('--browser')) {
+    let pages = opt('--seiten') ? opt('--seiten').split(',') : walk(ROOT).filter((r) => /\.html?$/i.test(r));
+    if (opt('--muster')) pages = pages.filter((p) => new RegExp(opt('--muster')).test(p));
+    pages = pages.filter((p) => !/<meta[^>]+http-equiv\s*=\s*["']refresh/i.test(readFileSync(path.join(ROOT, p), 'utf8')));
+    process.stderr.write(`fouc-wache: ${pages.length} Seiten im Browser `);
+    const { funde: bf } = await browser(pages);
+    funde.push(...bf);
+  }
+  auswerten(funde);
+}

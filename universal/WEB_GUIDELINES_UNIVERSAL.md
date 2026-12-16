@@ -1,7 +1,7 @@
 # WEB_GUIDELINES_UNIVERSAL — verbindliche Standards für ALLE Web-Projekte
 
 > **QUELLE:** `CLAUDE_CODE_GUIDELINES/universal/WEB_GUIDELINES_UNIVERSAL.md` (DIES IST DIE QUELLE)
-> **STAND:** 2026-12-16 (§38 NEU: Fehlermuster werden Prüfungen — fremde Seiten-Datei, globaler CSS-Name, Lader ohne Fehlerfall, Sprungziel unter fester Leiste, Reihenfolge angenommen, Massendaten, Schlüssel und Titel, Commits ohne Hook; code-wache B1/B2/L1); 2026-12-12 (§37 NEU: Verträge zwischen Teilen — 9 Fehlerarten, Ereignis-/Feld-Vertrag, Seiten-Paare, Zuhörer, Konsole sauber, Rollen-Matrix, große Testdaten; §35 Tabelle um V1/V2); 2026-12-01 abends (§35 NEU: eine Quelle je Rolle — Baustein-Register, kein ratender Rückfall, Werte-Rolle im Namen, bin/code-wache.mjs als Hook, Wache und Audit); 2026-12-01 (§34 NEU: Zeitzonen — eine Umrechnung, Anzeige in Profil-Zone, kein fester Rückfall, Prüfliste 16 Fehlerquellen, bin/tz-check.mjs); davor 2026-11-28 (§33 NEU: toter Code — Werkzeug, Kategorien T1–T10, nach dem Löschen erneut suchen, Wache); davor 2026-11-15 (§32 NEU: Speichern im Hintergrund, Löschen fragt, Medien vorladen, nie still kappen); davor 2026-11-11 (§30 NEU: was andere ändern können, erscheint live); davor 2026-11-06 (§10 Lesefolge in der CLAUDE.md statt Startblock, §14 Findbares entfällt, §16 Wortlaut in KERN.md); 2026-11-06 (Regeln aus der Fehler-Auswertung WingsOfFury: §0, §1, §5, §6, §8, §13, §15, §21; Anhang berichtigt); davor 2026-10-30 (§13 + §14: Verweis auf PERFORMANCE_UNIVERSAL.md, Leistungs-Zeilen im Steckbrief); davor 2026-10-29 (§29 NEU: Dialoge sind app-spezifisch, nie generisch); davor 2026-10-28 (§21 Regel 7 NEU: jedes Mockup ist über den Project Hub erreichbar); davor 2026-10-24 (§28 NEU: Auth Guard — Seiten mit Anmeldepflicht sind ohne Anmeldung gesperrt); davor 2026-10-23 (§27 NEU: kein Layout Shift — Layout springt nicht durch kleine Änderungen); davor 2026-10-14 (Memo: Wertschätzung und Umgang); davor 2026-10-11 (§26 NEU: Chat-Nachrichten in Spalten, Häkchen nur wo nötig); davor 2026-10-11 (§25 NEU: Bot-Kontrolle — der Benutzer wird gerufen, nie umgangen); davor 2026-10-09 (§24 NEU: Dialog hochkant im Goldenen Schnitt, nutzt seine Höhe); davor 2026-10-08 (§23 NEU: ein Dialog passt ohne Scrollen auf den Bildschirm); davor 2026-10-06 (§22 NEU: Fehlermeldungen schließt der Benutzer — nie die Zeit); davor 2026-10-05 (§10: Kopf der WEITERMACHEN_PROMPT.txt ist der Startblock); davor 2026-10-04 (§21 NEU: ein Mockup ist Single Source of Truth — es lädt die Bausteine der App); davor 2026-09-29 (§20 NEU: Tooltips sprechen zum Benutzer und verdecken kein offenes Fenster); davor 2026-09-28 (§19 NEU: Kennung jedes Bedienelements; §18 NEU: Quick Buttons); davor 2026-09-27 (§17 NEU: Text-Werkstatt); davor 2026-09-22 (§2: Stufenziffer an mehrstufigen Schaltern); davor 2026-09-05
+> **STAND:** 2026-12-16 abends (§39 NEU: kein Flackern beim Laden — CSS vor dem Inhalt, kein Laufzeit-CSS für sichtbare Teile, Zustand vor dem ersten Bild, bin/fouc-wache.mjs); 2026-12-16 (§38 NEU: Fehlermuster werden Prüfungen — fremde Seiten-Datei, globaler CSS-Name, Lader ohne Fehlerfall, Sprungziel unter fester Leiste, Reihenfolge angenommen, Massendaten, Schlüssel und Titel, Commits ohne Hook; code-wache B1/B2/L1); 2026-12-12 (§37 NEU: Verträge zwischen Teilen — 9 Fehlerarten, Ereignis-/Feld-Vertrag, Seiten-Paare, Zuhörer, Konsole sauber, Rollen-Matrix, große Testdaten; §35 Tabelle um V1/V2); 2026-12-01 abends (§35 NEU: eine Quelle je Rolle — Baustein-Register, kein ratender Rückfall, Werte-Rolle im Namen, bin/code-wache.mjs als Hook, Wache und Audit); 2026-12-01 (§34 NEU: Zeitzonen — eine Umrechnung, Anzeige in Profil-Zone, kein fester Rückfall, Prüfliste 16 Fehlerquellen, bin/tz-check.mjs); davor 2026-11-28 (§33 NEU: toter Code — Werkzeug, Kategorien T1–T10, nach dem Löschen erneut suchen, Wache); davor 2026-11-15 (§32 NEU: Speichern im Hintergrund, Löschen fragt, Medien vorladen, nie still kappen); davor 2026-11-11 (§30 NEU: was andere ändern können, erscheint live); davor 2026-11-06 (§10 Lesefolge in der CLAUDE.md statt Startblock, §14 Findbares entfällt, §16 Wortlaut in KERN.md); 2026-11-06 (Regeln aus der Fehler-Auswertung WingsOfFury: §0, §1, §5, §6, §8, §13, §15, §21; Anhang berichtigt); davor 2026-10-30 (§13 + §14: Verweis auf PERFORMANCE_UNIVERSAL.md, Leistungs-Zeilen im Steckbrief); davor 2026-10-29 (§29 NEU: Dialoge sind app-spezifisch, nie generisch); davor 2026-10-28 (§21 Regel 7 NEU: jedes Mockup ist über den Project Hub erreichbar); davor 2026-10-24 (§28 NEU: Auth Guard — Seiten mit Anmeldepflicht sind ohne Anmeldung gesperrt); davor 2026-10-23 (§27 NEU: kein Layout Shift — Layout springt nicht durch kleine Änderungen); davor 2026-10-14 (Memo: Wertschätzung und Umgang); davor 2026-10-11 (§26 NEU: Chat-Nachrichten in Spalten, Häkchen nur wo nötig); davor 2026-10-11 (§25 NEU: Bot-Kontrolle — der Benutzer wird gerufen, nie umgangen); davor 2026-10-09 (§24 NEU: Dialog hochkant im Goldenen Schnitt, nutzt seine Höhe); davor 2026-10-08 (§23 NEU: ein Dialog passt ohne Scrollen auf den Bildschirm); davor 2026-10-06 (§22 NEU: Fehlermeldungen schließt der Benutzer — nie die Zeit); davor 2026-10-05 (§10: Kopf der WEITERMACHEN_PROMPT.txt ist der Startblock); davor 2026-10-04 (§21 NEU: ein Mockup ist Single Source of Truth — es lädt die Bausteine der App); davor 2026-09-29 (§20 NEU: Tooltips sprechen zum Benutzer und verdecken kein offenes Fenster); davor 2026-09-28 (§19 NEU: Kennung jedes Bedienelements; §18 NEU: Quick Buttons); davor 2026-09-27 (§17 NEU: Text-Werkstatt); davor 2026-09-22 (§2: Stufenziffer an mehrstufigen Schaltern); davor 2026-09-05
 >
 > **Status: VERBINDLICH** für jedes HTML/CSS/JS-Projekt, dessen `CLAUDE.md`
 > auf diese Datei zeigt. Abgeleitet aus `JAVA_GUIDELINES_UNIVERSAL.md`
@@ -1473,6 +1473,66 @@ sie werden behoben oder als Altbestand mit Ratsche geführt. Jede Prüfung bekom
 
 **Warum:** Ein behobener Fehler ohne Prüfung kommt an anderer Stelle wieder. Die Muster-Auswertung kostet eine
 Sitzung und fand hier mehr unbemerkte Fehler als die ursprünglichen neun.
+
+---
+
+## §39 Kein Flackern beim Laden: das CSS ist da, bevor der Inhalt erscheint  [A/B]
+
+> **Verbindlich ab 2026-12-16**, bestellt vom User im Projekt German: *„Auf manchen Webseiten kann es passieren, dass
+> wenn sie geöffnet bzw. neu geladen werden, Glitches entstehen, weil das CSS höchstwahrscheinlich noch nicht geladen
+> ist, bevor der Inhalt angezeigt wird. Sowas sieht relativ unprofessionell aus. … Das passiert nicht nur in diesem
+> Projekt.“* Befund dort (Werkzeug unten, 76 Seiten): rund 300 Funde aus nur fünf Quellen. Module bauten ihre Knöpfe
+> (Seiten-Pille, Scroll-Knopf, Übersetzungs-Stapel) und hängten ERST DANACH ihr CSS per Skript ein; ein Modul lud eine
+> CSS-Datei per `createElement('link')` nach, auch auf Seiten, die sie schon statisch hatten. Nebenbei: ein
+> `display:none` für ein Lösungs-Symbol kam ebenfalls per Skript, das Symbol blitzte beim Laden kurz auf.
+
+**Begriff:** **FOUC** — *Flash of Unstyled Content*: Inhalt erscheint einen Moment ohne sein CSS. Verwandt: **FOUT/FOIT**
+(Text in Ersatzschrift bzw. unsichtbar, bis die Webschrift da ist) und **Layout Shift** beim Laden (§27, CLS).
+
+**Warum es passiert (die Mechanik).** Der Browser zeichnet das erste Bild erst, wenn alle `<link rel="stylesheet">`
+geladen sind, die der Parser **im `<head>`** gefunden hat — sie sind *render-blocking*. Alles andere blockiert NICHT:
+ein per Skript eingefügtes `<link>` oder `<style>`, ein `<link>` im `<body>`, `media="print" onload=…`, `preload`
+mit `onload`. Was ein Skript baut, bevor sein CSS da ist, wird mindestens ein Bild lang ohne CSS gezeichnet. Das gilt
+auch, wenn das CSS „gleich danach“ kommt: Auf einer schnellen Leitung sieht man es selten, auf dem Telefon immer.
+
+**Die Regeln — von der ersten Zeile an:**
+1. **CSS als Datei, verlinkt im `<head>`.** Jede Seite verlinkt jedes CSS, das sie beim ersten Bild braucht, als
+   `<link rel="stylesheet">` im `<head>` — auch das CSS von Modulen, die ihre Oberfläche selbst bauen (Knöpfe, Leisten,
+   Pillen, Dialog-Rahmen, die sofort sichtbar sind). Ein Modul hängt **kein** CSS für sichtbare Teile zur Laufzeit ein.
+   Laufzeit-CSS ist nur erlaubt für etwas, das erst nach einer Handlung erscheint (Dialog öffnen) und das CSS vor dem
+   Zeigen eingehängt ist.
+2. **Modul und CSS sind ein Paar, und das Paar wird geprüft.** Lädt eine Seite das Skript, steht das CSS im `<head>`.
+   Das Projekt führt die Paare in einer Liste (`fouc-wache.json`), die Prüfung meldet jede Seite, der das CSS fehlt.
+   Ohne Build-Schritt ist das die Antwort auf „das Modul soll sich doch selbst stylen“: die Seite verlinkt, das Werkzeug
+   wacht. Mit Build-Schritt importiert das Modul sein CSS, und der Build legt es in den `<head>`.
+3. **Kein `@import`-Wasserfall, kein `<link>` im `<body>`, kein „asynchrones CSS“ ohne kritisches CSS.** `@import`
+   lädt erst nach der ersten Datei (späteres erstes Bild); jede Datei als eigener `<link>`. Wer CSS absichtlich
+   nicht blockierend lädt (Leistung), legt das CSS für den ersten Bildschirm inline in den `<head>` (*critical CSS*).
+4. **Zustand vor dem ersten Bild.** Gespeicherte Einstellungen, die das Aussehen bestimmen (Dunkel-Modus, Sprache,
+   Ansicht, ein-/ausgeblendete Spalten), werden gesetzt, BEVOR gezeichnet wird: ein kleines, synchrones Skript als
+   erstes Kind von `<body>` (oder im `<head>` an `<html>`) liest `localStorage` und setzt die Klassen. Nie erst bei
+   `DOMContentLoaded` oder nach einem `fetch` — sonst erscheint die Seite im Standard-Zustand und schaltet dann um.
+   Kommt der Zustand vom Server, gilt die zuletzt gespeicherte Kopie (Cache) für das erste Bild.
+5. **Platz vor dem Laden reservieren (§27 Nr. 3).** Was ein Skript später einschiebt (Leisten, Seiten-Navigation,
+   Hinweise), hat seine Höhe schon im CSS (`min-height`) oder erscheint als Überlagerung (`position: fixed`).
+6. **Schriften:** `font-display: swap` (oder `optional`) an jedem `@font-face`; Google Fonts mit `&display=swap`;
+   die Schrift des ersten Bildschirms mit `<link rel="preload" as="font" crossorigin>`.
+7. **„Seite verstecken, bis alles da ist“ ist die letzte Wahl.** `body{visibility:hidden}` bis ein Skript fertig ist
+   tauscht Flackern gegen eine leere Seite und hängt am Skript; wenn überhaupt, dann nur mit festem Zeitlimit im CSS
+   (Animation, die nach höchstens 1 s sichtbar macht) und nur für einen klar benannten Teil.
+
+**Prüfung:** `node <guidelines>/bin/fouc-wache.mjs` (Quelltext, schnell, im Commit-Hook und in der CI) und
+`… --browser` (lädt jede Seite in Chrome ohne Fenster, frisches Profil, künstliche Netz-Verzögerung, misst: spät
+eintreffende Stylesheets und `<style>`, die sichtbare Elemente treffen; Layout-Sprünge beim Laden mit Quelle;
+Klassenwechsel an `<html>`/`<body>` nach dem ersten Bild). Projekt-Paare (Regel Q-PAAR) in `<root>/fouc-wache.json`,
+fehlende `<link>` trägt `--reparieren --schreiben` nach (vorher Trockenlauf). Altbestand als Ratsche
+(`fouc-wache.baseline.json`, §38 Nr. 2), Ausnahmen mit Grund (`fouc-wache.allow.txt`). Selbstprobe: `--rot`.
+Der Browser-Teil läuft nach jeder PD, die Seiten oder geteilte Module ändert, und im Audit (Modul WEBUI).
+
+**Warum:** Das erste Bild ist der erste Eindruck. Ein Knopf, der einen Moment als grauer Standard-Knopf dasteht, oder
+eine Spalte, die erst erscheint und dann verschwindet, wirkt kaputt, auch wenn danach alles stimmt. Vorbeugen kostet
+eine `<link>`-Zeile; ein Flackern im Nachhinein zu finden kostet Stunden, weil es auf dem eigenen schnellen Rechner
+kaum zu sehen ist.
 
 ---
 
