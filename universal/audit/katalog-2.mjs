@@ -93,6 +93,7 @@ export const TEIL_2 = [
             ['WEBUI-04', 'Nur auf einem Gerät geprüft', 'Cross-Browser / Viewport Bug', 'MITTEL', 'In einem anderen Browser oder auf dem Handy kaputt.', 'Tastatur verdeckt das Eingabefeld.', 'Feste Breiten, neue Browser-Funktionen.', 'Zielgeräte festlegen.', 'Klicktests in mehreren Browser-Kernen und Breiten.'],
             ['WEBUI-05', 'Doppelte Zuhörer', 'Duplicate Event Listener', 'MITTEL', 'Jedes Neuzeichnen hängt noch einen Zuhörer an.', 'Ein Klick löst dreimal aus.', 'Anmelden von Ereignissen in Zeichen-Funktionen.', 'Einmal anmelden oder vorher abmelden.', 'Zehnmal neu zeichnen, einmal klicken, zählen.'],
             ['WEBUI-06', 'Zurück-Knopf kaputt', 'Broken Navigation State', 'NIEDRIG', 'Zurück, Neuladen oder Lesezeichen führt ins Falsche.', 'Nach „zurück“ steht der alte Warenkorb da.', 'Zustand nur im Speicher, nicht in der Adresse.', 'Wichtiges in die Adresse. Rückkehr aus dem Browser-Speicher behandeln.', 'In jedem Ablauf: zurück, vor, neu laden.'],
+            ['WEBUI-07', 'Sprungziel unter fester Leiste', 'Anchor Target Hidden Under Sticky Header', 'NIEDRIG', 'Ein Sprung zu einem Anker oder scrollIntoView legt das Ziel an die Fensterkante, eine haftende Kopfleiste verdeckt es.', 'Link „Seite 3“ öffnet die Liste, die Überschrift des Blatts liegt hinter der Navigation.', 'scrollIntoView, #anker, scrollTo mit fester Zahl; fehlendes scroll-padding-top.', 'scroll-padding-top an einer Stelle aus der Höhe der Leiste; eigene Sprünge lesen dieselbe Höhe.', 'Browser-Test: Ziel nach dem Sprung liegt unter der Unterkante der Leiste.'],
         ],
     },
     {
@@ -140,6 +141,7 @@ export const TEIL_2 = [
             ['SPRACHE-02', 'Text im Code', 'Hardcoded String', 'NIEDRIG', 'Ein Satz steht fest im Programm.', 'Deutsche Meldung auf der englischen Seite.', 'Suche nach sichtbaren Texten im Code.', 'Alles über Schlüssel.', 'Jede Seite in jeder Sprache ansehen.'],
             ['SPRACHE-03', 'Text passt nicht', 'Text Expansion Overflow', 'NIEDRIG', 'Andere Sprachen sind länger.', 'Beschriftung wird abgeschnitten.', 'Feste Breiten.', 'Umbruch erlauben.', 'Längste Sprache in schmaler Breite.'],
             ['SPRACHE-04', 'Zahl, Geld und Mehrzahl', 'Locale Formatting Error', 'MITTEL', 'Komma, Punkt, Währung und Mehrzahl sind je Land anders.', '1.000 wird als 1 gelesen.', 'Zusammengeklebte Sätze und eigene Zahlformate.', 'Fertige Formatierung mit Sprache.', 'Eingabe und Anzeige mit 0, 1, 2 und 1000,5.'],
+            ['SPRACHE-05', 'Zwei Seiten, ein Name', 'Copy-Pasted Title Key', 'NIEDRIG', 'Der Titel einer neuen Seite ist aus einer anderen kopiert und nie angepasst, in allen Sprachen.', 'Zwei verschiedene Listen heißen beide „Derived Verbs“, auch auf Deutsch.', 'Titel-Schlüssel je Sprache vergleichen: gleicher Text bei verschiedenen Seiten.', 'Je Seite ein eigener Titel-Schlüssel, beim Anlegen gefüllt.', 'Prüfung der fertigen Sprachtabelle: benutzte Schlüssel vorhanden, Titel verschieden.'],
         ],
     },
     {

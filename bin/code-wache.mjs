@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // code-wache.mjs — sucht nach jeder Code-Änderung die drei teuersten Fehlerarten: Zeit (Z), Doppeltes (D), Rolle (R).
-// Regel: WEB_GUIDELINES_UNIVERSAL.md §35. Entstanden aus myLangSite 2026-12-01
+// Regel: WEB_GUIDELINES_UNIVERSAL.md §35 (B1/B2/L1: §38). Entstanden aus myLangSite 2026-12-01
 //   (doc/Task_2026-12-01_Code-Wache-Zeit-Doppelt-Rolle.txt): in zwei Tagen sieben Anzeigen in der Gerätezone, ein
 //   fester Rückfall auf Berlin, vier Kopien „Profil → Zone“, sechs Umrechner, drei Rollen-Verwechslungen. Jede hatte
 //   dieselbe Wurzel: ein Wert oder eine Rolle wurde an einer zweiten Stelle neu bestimmt statt aus der einen Quelle.
@@ -38,6 +38,14 @@
 //   G1 stille Grenze: Abfrage mit limit(N)/limitToLast(N), N nicht 0/1, in einer Datei ohne Weiterblättern
 //      (startAfter/endBefore/startAt/endAt/offset) und ohne Vergleich „.size/.length >= N“ → Einträge über N
 //      verschwinden still (Beleg myLangSite 10.12.: Wallet-Verlauf endete nach 100 Buchungen) (seit 2026-12-11)
+//   B1 Seite lädt die eigene Datei einer ANDEREN Seite (admin.html -> css/index.css): ändert die andere Seite ihre
+//      Datei, bricht diese still (Beleg German 16.12.: Startseiten-Umbau nahm .hero/.cards, Admin stand ohne Stil).
+//      „Eigene Datei“ = gleicher Name wie eine Seite (index.css/index.js zu index.html). (seit 2026-12-16)
+//   B2 globaler CSS-Name (@font-face-Familie, @keyframes) aus Datei A wird in Datei B benutzt, B deklariert ihn nicht,
+//      und eine Seite lädt A und B zusammen -> A verändert B still (Beleg German 16.12.: @font-face „Figtree“ der
+//      Navbar galt seitenweit, drei Übungen brachen anders um). Gewollte Quellen: cssNamenQuellen. (seit 2026-12-16)
+//   L1 Lader ohne Fehlerfall: x.onload = … bzw. x.addEventListener('load', …) ohne x.onerror / 'error' in derselben
+//      Datei -> bei Ladefehler warten die Aufrufer ewig (Beleg German 16.12.: ☰-Menü ohne Wirkung). (seit 2026-12-16)
 //   P* Projektmuster aus code-wache.json
 //
 // KONFIGURATION <root>/code-wache.json (fehlt sie: Vorgaben; der Hook schweigt dann ganz — Projekt muss zustimmen)
@@ -49,7 +57,8 @@
 //     "spiegel": ["functions/shared/", "functions/", "js/"],   (gleicher Dateiname in diesen Ordnern = gewollter Spiegel, Kategorie S)
 //     "felderQuellen": ["js/profile-fields.js"], "felder": ["extraFeld"],   (F: Feldliste = Text-Werte der Dateien + felder; leer = F aus)
 //     "erlaubtJeRegel": { "Z3": ["functions/"] },            („/“ am Ende = ganzer Ordner, „*“ am Ende = Anfang des Pfads)
-//     "muster": [{ "id": "P1", "re": "…", "text": "…", "erlaubt": ["js/x.js"] }] }
+//     "muster": [{ "id": "P1", "re": "…", "text": "…", "erlaubt": ["js/x.js"] }],
+//     "cssNamenQuellen": ["css/fonts.css"] }   (B2: Dateien, deren @font-face/@keyframes alle nutzen dürfen)
 // AUSNAHMEN <root>/code-wache.allow.txt   je Zeile „REGEL | datei | ausschnitt-oder-*  # Grund“ (Grund Pflicht).
 //   Einträge ohne Treffer werden gemeldet (A9). BASELINE <root>/code-wache.baseline.json: Altbestand, nur NEUE
 //   Funde zählen (Ratsche). Die Baseline wird nur kleiner: wer einen Altfund behebt, schreibt sie neu.
@@ -134,6 +143,7 @@ const VORGABE = {
   d2MinToken: 30, fenster: 70, aus: [], muster: [],
   vertragHtml: ['.'], vertragSender: [],   // V und D: HTML-Seiten (Ordner, nicht rekursiv) voll mit; Ordner, die nur als Sender zählen
   paarAnteil: 0.3, paarFenster: 20, paarMinToken: 60,   // D4: Anteil gleicher Token im kleineren Teil des Rollen-Paars
+  cssNamenQuellen: [],   // B2: geteilte Quelle für Schrift- und Animationsnamen (z. B. css/fonts.css)
 };
 function ladeKonfig(root) {
   const f = path.join(root, 'code-wache.json');
@@ -552,6 +562,78 @@ function felderFunde(index, liste, betroffen, fremd = FELDER_FREMD) {
   }
   return funde;
 }
+// ─── B: Besitz von Dateien zwischen Seiten; L: Lader ohne Fehlerfall (seit 2026-12-16, German Muster M1–M3) ───────
+/** Rolle: lokale Stil- und Skript-Dateien einer HTML-Seite, relativ zum Projekt (ohne ?v=, ohne fremde Hosts). */
+export function seitenDateien(seite, src) {
+  const out = []; const dir = path.posix.dirname(seite);
+  for (const m of src.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(link|script)\b[^>]*?\b(href|src)\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
+    if (m[1].toLowerCase() === 'link' && !/rel\s*=\s*["']?stylesheet/i.test(m[0])) continue;
+    const u = m[3].split(/[?#]/)[0];
+    if (!u || /^([a-z]+:)?\/\//i.test(u) || u.startsWith('data:')) continue;
+    out.push(path.posix.normalize(u.startsWith('/') ? u.slice(1) : path.posix.join(dir, u)));
+  }
+  return out;
+}
+const stammName = (d) => path.posix.basename(d).replace(/\.(html?|css|js|mjs)$/i, '');
+/** Rolle: Schrift- und Animationsnamen einer CSS-Datei: { dekl: Set, nutzt: Set }. */
+export function cssNamen(src) {
+  const c = src.replace(/\/\*[\s\S]*?\*\//g, ''); const dekl = new Set(); const nutzt = new Set();
+  const n = (x) => x.trim().replace(/^["']|["']$/g, '').trim().toLowerCase();
+  for (const m of c.matchAll(/@font-face\s*\{[^}]*?font-family\s*:\s*([^;}]+)/gi)) dekl.add(n(m[1]));
+  for (const m of c.matchAll(/@(?:-webkit-)?keyframes\s+([\w-]+)/gi)) dekl.add(n(m[1]));
+  const ohneFace = c.replace(/@font-face\s*\{[^}]*\}/gi, '');
+  for (const m of ohneFace.matchAll(/(?:^|[;{\s])font(?:-family)?\s*:\s*([^;}]+)/gi)) for (const t of m[1].split(',')) nutzt.add(n(t.replace(/^.*\d[\w%.]*\s+(?=["'\w])/, '')));
+  for (const m of ohneFace.matchAll(/animation(?:-name)?\s*:\s*([^;}]+)/gi)) for (const t of m[1].split(/[\s,]+/)) if (/^[a-z_-][\w-]*$/i.test(t)) nutzt.add(n(t));
+  return { dekl, nutzt };
+}
+/** Rolle: B1/B2 über alle Seiten. dateien = Map(relPfad -> Inhalt) mit .html und .css. */
+export function besitzFunde(dateien, cfg, betroffen) {
+  const funde = []; const seiten = [...dateien.keys()].filter((d) => /\.html?$/i.test(d));
+  const seitenNamen = new Map(seiten.map((d) => [stammName(d), d]));
+  const laedt = new Map(seiten.map((d) => [d, seitenDateien(d, dateien.get(d))]));
+  for (const [p, liste] of laedt) for (const f of liste) {
+    const eigner = seitenNamen.get(stammName(f));
+    if (!eigner || eigner === p || !/\.(css|js|mjs)$/i.test(f)) continue;
+    if (!betroffen(p) && !betroffen(f)) continue;
+    funde.push({ regel: 'B1', datei: p, zeile: 1, text: `${p} lädt ${f} — die eigene Datei der Seite ${eigner}`,
+      was: 'Seite hängt an der Datei einer anderen Seite — eigene Datei oder geteilter Baustein', key: `B1|${p}|${f}` });
+  }
+  const css = new Map([...dateien].filter(([d]) => d.endsWith('.css')).map(([d, src]) => [d, cssNamen(src)]));
+  const zusammen = (a, b) => [...laedt.values()].some((l) => l.includes(a) && l.includes(b));
+  for (const [a, na] of css) {
+    if ((cfg.cssNamenQuellen || []).includes(a)) continue;
+    for (const name of na.dekl) for (const [b, nb] of css) {
+      if (b === a || nb.dekl.has(name) || !nb.nutzt.has(name) || !zusammen(a, b)) continue;
+      if (!betroffen(a) && !betroffen(b)) continue;
+      funde.push({ regel: 'B2', datei: a, zeile: 1, text: `„${name}“ aus ${a} gilt auch in ${b} (zusammen geladen)`,
+        was: 'globaler CSS-Name wirkt in fremder Datei — eigenen Namen wählen oder in cssNamenQuellen', key: `B2|${a}|${name}|${b}` });
+    }
+  }
+  return funde;
+}
+const NICHT_LADER = new Set(['window', 'self', 'document', 'globalThis', 'global', 'this']);
+/** Rolle: L1 — onload/'load' an einem Objekt ohne Fehlerfall in derselben Datei. code = Quelltext ohne Kommentare. */
+export function laderFunde(datei, code, srcZeilen) {
+  const funde = []; const esc = (v) => v.replace(/[.$]/g, '\\$&');
+  for (const m of code.matchAll(/([\w$]+(?:\.[\w$]+)*)\s*(?:\.onload\s*=(?!=)|\.addEventListener\(\s*['"]load['"])/g)) {
+    const v = m[1]; if (NICHT_LADER.has(v) || /^(window|document)\./.test(v)) continue;
+    if (new RegExp(`${esc(v)}\\s*\\.\\s*(onerror\\s*=|addEventListener\\(\\s*['"]error['"])`).test(code)) continue;
+    const z = code.slice(0, m.index).split('\n').length;
+    funde.push({ regel: 'L1', datei, zeile: z, text: (srcZeilen[z - 1] || '').trim().slice(0, 120),
+      was: 'Lader ohne Fehlerfall (onerror fehlt) — Wartende hängen bei Ladefehler', key: `L1|${datei}|${v}|${(srcZeilen[z - 1] || '').trim().replace(/\s+/g, ' ')}` });
+  }
+  return funde;
+}
+function besitzDateien(root, cfg) {
+  const m = new Map();
+  const walk = (abs) => { for (const f of readdirSync(abs)) { if (cfg.ohne.includes(f) || f.startsWith('.')) continue; const p = path.join(abs, f); const st = statSync(p);
+    if (st.isDirectory()) walk(p); else if (f.endsWith('.css')) m.set(rel(root, p), readFileSync(p, 'utf8')); } };
+  walk(root);
+  for (const dir of cfg.vertragHtml || []) { const abs = path.join(root, dir); if (!existsSync(abs)) continue;
+    for (const f of readdirSync(abs)) if (/\.html?$/i.test(f)) m.set(rel(root, path.join(abs, f)), readFileSync(path.join(abs, f), 'utf8')); }
+  return m;
+}
+
 function ladeFeldliste(root, cfg) {
   const liste = (cfg.felder || []).map((name) => ({ name, datei: 'code-wache.json', line: 0 }));
   for (const d of cfg.felderQuellen || []) { const abs = path.join(root, d); if (!existsSync(abs)) continue;
@@ -644,6 +726,26 @@ function selbstprobe() {
   const fs2 = felderFunde(fIdx("const n = d.firstname + d?.lastname; save({ photo_url: u, first: 1 }); x.UID; y.name; el.dataset.photoUrl; o._firstName; fmt({ timeZone: tz });"), fListe, () => true);
   if (fs2.length) { fehler++; console.log(`  ROT Selbstprobe: falscher Fund ${fs2[0].regel}: ${fs2[0].text}`); }
   if (!felderFunde(new Map(), [...fListe, { name: 'photoUrl', datei: 'b.js', line: 1 }], () => true).some((x) => x.regel === 'F2')) { fehler++; console.log('  ROT Selbstprobe: F2 feuert nicht'); }
+  // B1/B2: Beleg German 16.12. (admin.html lud css/index.css; @font-face „Figtree“ der Navbar galt in Übungs-CSS)
+  const bSchlecht = new Map([['index.html', '<link rel="stylesheet" href="css/index.css">'], ['admin.html', '<link rel="stylesheet" href="css/index.css?v=2">'],
+    ['uebung.html', '<link rel="stylesheet" href="css/nav.css"><link rel="stylesheet" href="css/uebung.css">'],
+    ['css/nav.css', "@font-face { font-family: 'Figtree'; src: url(f.woff2); } .nav { font-family: 'Figtree', sans-serif; }"],
+    ['css/uebung.css', ".blatt { font: 600 14px/1.2 'Figtree', Arial, sans-serif; animation: blink 1s; }"], ['css/index.css', '.hero { color: red; }']]);
+  const bf = besitzFunde(bSchlecht, VORGABE, () => true);
+  for (const id of ['B1', 'B2']) if (!bf.some((x) => x.regel === id)) { fehler++; console.log(`  ROT Selbstprobe: ${id} feuert nicht`); }
+  const bGut = new Map([['index.html', '<link rel="stylesheet" href="css/index.css"><script src="js/i18n.js"></script>'], ['admin.html', '<link rel="stylesheet" href="css/admin.css"><link rel="stylesheet" href="https://x.org/index.css">'],
+    ['uebung.html', '<link rel="stylesheet" href="css/nav.css"><link rel="stylesheet" href="css/blatt.css">'], ['start.html', '<link rel="stylesheet" href="css/start.css"><link rel="stylesheet" href="css/blatt.css">'],
+    ['css/nav.css', "@font-face { font-family: 'Pn Figtree'; src: url(f.woff2); } @keyframes pnFade { to { opacity: 1; } } .nav { font-family: 'Pn Figtree'; animation: pnFade 1s; }"],
+    ['css/start.css', "@font-face { font-family: 'Figtree'; src: url(f.woff2); }"], ['css/blatt.css', ".blatt { font-family: 'Figtree', Arial; }"], ['css/index.css', ''], ['css/admin.css', '']]);
+  const bg = besitzFunde(bGut, VORGABE, () => true).filter((x) => !(x.regel === 'B2' && x.text.includes('start.css')));
+  if (bg.length) { fehler++; console.log(`  ROT Selbstprobe: falscher Fund ${bg[0].regel}: ${bg[0].text}`); }
+  if (!besitzFunde(bGut, VORGABE, () => true).some((x) => x.regel === 'B2' && x.text.includes('start.css'))) { fehler++; console.log('  ROT Selbstprobe: B2 sieht start.css+uebung.css nicht'); }
+  // L1: Beleg German 16.12. (loadSibling rief Wartende nur bei onload)
+  const l1 = (src) => laderFunde('l.js', lex(src).code, src.split('\n'));
+  if (!l1("var s = document.createElement('script'); s.src = u; s.onload = flush; document.head.appendChild(s);").length) { fehler++; console.log('  ROT Selbstprobe: L1 feuert nicht'); }
+  if (!l1("img.addEventListener('load', fertig);").length) { fehler++; console.log('  ROT Selbstprobe: L1 feuert nicht (addEventListener)'); }
+  const lg = l1("s.onload = flush; s.onerror = flush;\nr.onload = a; r.addEventListener('error', b);\nwindow.addEventListener('load', x); window.onload = y;\n// t.onload = z;");
+  if (lg.length) { fehler++; console.log(`  ROT Selbstprobe: falscher Fund L1: ${lg[0].text}`); }
   return fehler;
 }
 
@@ -659,6 +761,7 @@ export function pruefe(root, { nurDateien = null, nur = null } = {}) {
     const { code, tokens } = lex(src);
     index.set(d, { tokens, fns: funktionen(tokens), vertrag: vertragsTeile(tokens) });
     if (betroffen(d)) funde.push(...musterFunde(d, code, src.split('\n'), regeln));
+    if (betroffen(d) && !cfg.aus.includes('L1') && (!nur || nur.some((n) => n.startsWith('L')))) funde.push(...laderFunde(d, code, src.split('\n')));
   }
   // HTML-Seiten: <script>-Blöcke zählen für D (Kopien zwischen Seiten) und V wie eigene Dateien
   for (const dir of cfg.vertragHtml || []) { const abs = path.join(root, dir); if (!existsSync(abs)) continue;
@@ -677,6 +780,7 @@ export function pruefe(root, { nurDateien = null, nur = null } = {}) {
     const fi = new Map([...index].filter(([, v]) => !v.nurSender));
     funde.push(...felderFunde(fi, ladeFeldliste(root, cfg), betroffen, [...FELDER_FREMD, ...(cfg.felderFremd || [])]).filter((f) => !cfg.aus.includes(f.regel) && (!nur || nur.some((n) => f.regel.startsWith(n)))));
   }
+  if (!nur || nur.some((n) => n.startsWith('B'))) funde.push(...besitzFunde(besitzDateien(root, cfg), cfg, betroffen).filter((f) => !cfg.aus.includes(f.regel) && (!nur || nur.some((n) => f.regel.startsWith(n)))));
   return { cfg, dateien, funde };
 }
 

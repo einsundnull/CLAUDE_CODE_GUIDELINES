@@ -1,7 +1,7 @@
 # WEB_GUIDELINES_UNIVERSAL — verbindliche Standards für ALLE Web-Projekte
 
 > **QUELLE:** `CLAUDE_CODE_GUIDELINES/universal/WEB_GUIDELINES_UNIVERSAL.md` (DIES IST DIE QUELLE)
-> **STAND:** 2026-12-12 (§37 NEU: Verträge zwischen Teilen — 9 Fehlerarten, Ereignis-/Feld-Vertrag, Seiten-Paare, Zuhörer, Konsole sauber, Rollen-Matrix, große Testdaten; §35 Tabelle um V1/V2); 2026-12-01 abends (§35 NEU: eine Quelle je Rolle — Baustein-Register, kein ratender Rückfall, Werte-Rolle im Namen, bin/code-wache.mjs als Hook, Wache und Audit); 2026-12-01 (§34 NEU: Zeitzonen — eine Umrechnung, Anzeige in Profil-Zone, kein fester Rückfall, Prüfliste 16 Fehlerquellen, bin/tz-check.mjs); davor 2026-11-28 (§33 NEU: toter Code — Werkzeug, Kategorien T1–T10, nach dem Löschen erneut suchen, Wache); davor 2026-11-15 (§32 NEU: Speichern im Hintergrund, Löschen fragt, Medien vorladen, nie still kappen); davor 2026-11-11 (§30 NEU: was andere ändern können, erscheint live); davor 2026-11-06 (§10 Lesefolge in der CLAUDE.md statt Startblock, §14 Findbares entfällt, §16 Wortlaut in KERN.md); 2026-11-06 (Regeln aus der Fehler-Auswertung WingsOfFury: §0, §1, §5, §6, §8, §13, §15, §21; Anhang berichtigt); davor 2026-10-30 (§13 + §14: Verweis auf PERFORMANCE_UNIVERSAL.md, Leistungs-Zeilen im Steckbrief); davor 2026-10-29 (§29 NEU: Dialoge sind app-spezifisch, nie generisch); davor 2026-10-28 (§21 Regel 7 NEU: jedes Mockup ist über den Project Hub erreichbar); davor 2026-10-24 (§28 NEU: Auth Guard — Seiten mit Anmeldepflicht sind ohne Anmeldung gesperrt); davor 2026-10-23 (§27 NEU: kein Layout Shift — Layout springt nicht durch kleine Änderungen); davor 2026-10-14 (Memo: Wertschätzung und Umgang); davor 2026-10-11 (§26 NEU: Chat-Nachrichten in Spalten, Häkchen nur wo nötig); davor 2026-10-11 (§25 NEU: Bot-Kontrolle — der Benutzer wird gerufen, nie umgangen); davor 2026-10-09 (§24 NEU: Dialog hochkant im Goldenen Schnitt, nutzt seine Höhe); davor 2026-10-08 (§23 NEU: ein Dialog passt ohne Scrollen auf den Bildschirm); davor 2026-10-06 (§22 NEU: Fehlermeldungen schließt der Benutzer — nie die Zeit); davor 2026-10-05 (§10: Kopf der WEITERMACHEN_PROMPT.txt ist der Startblock); davor 2026-10-04 (§21 NEU: ein Mockup ist Single Source of Truth — es lädt die Bausteine der App); davor 2026-09-29 (§20 NEU: Tooltips sprechen zum Benutzer und verdecken kein offenes Fenster); davor 2026-09-28 (§19 NEU: Kennung jedes Bedienelements; §18 NEU: Quick Buttons); davor 2026-09-27 (§17 NEU: Text-Werkstatt); davor 2026-09-22 (§2: Stufenziffer an mehrstufigen Schaltern); davor 2026-09-05
+> **STAND:** 2026-12-16 (§38 NEU: Fehlermuster werden Prüfungen — fremde Seiten-Datei, globaler CSS-Name, Lader ohne Fehlerfall, Sprungziel unter fester Leiste, Reihenfolge angenommen, Massendaten, Schlüssel und Titel, Commits ohne Hook; code-wache B1/B2/L1); 2026-12-12 (§37 NEU: Verträge zwischen Teilen — 9 Fehlerarten, Ereignis-/Feld-Vertrag, Seiten-Paare, Zuhörer, Konsole sauber, Rollen-Matrix, große Testdaten; §35 Tabelle um V1/V2); 2026-12-01 abends (§35 NEU: eine Quelle je Rolle — Baustein-Register, kein ratender Rückfall, Werte-Rolle im Namen, bin/code-wache.mjs als Hook, Wache und Audit); 2026-12-01 (§34 NEU: Zeitzonen — eine Umrechnung, Anzeige in Profil-Zone, kein fester Rückfall, Prüfliste 16 Fehlerquellen, bin/tz-check.mjs); davor 2026-11-28 (§33 NEU: toter Code — Werkzeug, Kategorien T1–T10, nach dem Löschen erneut suchen, Wache); davor 2026-11-15 (§32 NEU: Speichern im Hintergrund, Löschen fragt, Medien vorladen, nie still kappen); davor 2026-11-11 (§30 NEU: was andere ändern können, erscheint live); davor 2026-11-06 (§10 Lesefolge in der CLAUDE.md statt Startblock, §14 Findbares entfällt, §16 Wortlaut in KERN.md); 2026-11-06 (Regeln aus der Fehler-Auswertung WingsOfFury: §0, §1, §5, §6, §8, §13, §15, §21; Anhang berichtigt); davor 2026-10-30 (§13 + §14: Verweis auf PERFORMANCE_UNIVERSAL.md, Leistungs-Zeilen im Steckbrief); davor 2026-10-29 (§29 NEU: Dialoge sind app-spezifisch, nie generisch); davor 2026-10-28 (§21 Regel 7 NEU: jedes Mockup ist über den Project Hub erreichbar); davor 2026-10-24 (§28 NEU: Auth Guard — Seiten mit Anmeldepflicht sind ohne Anmeldung gesperrt); davor 2026-10-23 (§27 NEU: kein Layout Shift — Layout springt nicht durch kleine Änderungen); davor 2026-10-14 (Memo: Wertschätzung und Umgang); davor 2026-10-11 (§26 NEU: Chat-Nachrichten in Spalten, Häkchen nur wo nötig); davor 2026-10-11 (§25 NEU: Bot-Kontrolle — der Benutzer wird gerufen, nie umgangen); davor 2026-10-09 (§24 NEU: Dialog hochkant im Goldenen Schnitt, nutzt seine Höhe); davor 2026-10-08 (§23 NEU: ein Dialog passt ohne Scrollen auf den Bildschirm); davor 2026-10-06 (§22 NEU: Fehlermeldungen schließt der Benutzer — nie die Zeit); davor 2026-10-05 (§10: Kopf der WEITERMACHEN_PROMPT.txt ist der Startblock); davor 2026-10-04 (§21 NEU: ein Mockup ist Single Source of Truth — es lädt die Bausteine der App); davor 2026-09-29 (§20 NEU: Tooltips sprechen zum Benutzer und verdecken kein offenes Fenster); davor 2026-09-28 (§19 NEU: Kennung jedes Bedienelements; §18 NEU: Quick Buttons); davor 2026-09-27 (§17 NEU: Text-Werkstatt); davor 2026-09-22 (§2: Stufenziffer an mehrstufigen Schaltern); davor 2026-09-05
 >
 > **Status: VERBINDLICH** für jedes HTML/CSS/JS-Projekt, dessen `CLAUDE.md`
 > auf diese Datei zeigt. Abgeleitet aus `JAVA_GUIDELINES_UNIVERSAL.md`
@@ -1427,6 +1427,50 @@ Ablaufs ab; im Audit werden diese Paare je berührtem Aufruf von Hand nebeneinan
 **Warum:** Ein Fehler zwischen zwei Teilen fällt keinem der beiden Teile auf. Er zeigt sich nur, wenn beide zusammen
 laufen, mit einer zweiten Rolle, ohne Anmeldung oder mit mehr Daten als beim Entwickeln. Genau diese Fälle testet
 niemand von Hand.
+
+---
+
+## §38 Fehlermuster werden Prüfungen: nach jedem Fehlertag einmal zurückschauen  [A/B]
+
+> **Verbindlich ab 2026-12-16**, bestellt vom User in einem Web-Projekt: *„Die Fehler der letzten 24 h nach MUSTERN
+> durchsuchen. Je Muster eine automatische Prüfung bauen, die den Fehler künftig verhindert.“* Anlass: an einem Tag
+> neun Fehler, keiner davon in einem Logiktest sichtbar. Die Auswertung fand acht Muster; drei davon lagen schon an
+> weiteren Stellen, die noch niemand bemerkt hatte (ein Sprung-Fehler an fünf Stellen, drei weitere Tippfehler mit
+> doppelter Vorsilbe, 64 Einträge mit kopierter Übersetzung).
+
+**Ablauf.** Nach einem Tag mit mehreren behobenen Fehlern (oder auf Zuruf): Fehler aus progress, Befund-Register und
+Git-Verlauf sammeln, nach Mustern ordnen (nicht nach Datei), je Muster eine Prüfung bauen, einmal rot gegen den alten
+Stand (PRÜFSTAND §S1), dann über das GANZE Projekt laufen lassen. Neue Funde derselben Art sind der eigentliche Gewinn:
+sie werden behoben oder als Altbestand mit Ratsche geführt. Jede Prüfung bekommt ihre Art (Tabelle §37 oder Katalog).
+
+**Die Muster vom 2026-12-16** (Katalog in `universal/audit/`; ohne Browser in der code-wache, sonst je Projekt):
+
+| Muster | Katalog | Prüfung |
+|---|---|---|
+| Seite lädt die eigene Datei einer anderen Seite; deren Umbau bricht sie still | TEILE-10 | code-wache **B1** |
+| Datei auf vielen Seiten deklariert Schrift-/Animationsnamen, den andere Dateien schon nennen | TEILE-11 | code-wache **B2** (`cssNamenQuellen` für gewollte Quellen) |
+| Lader ruft Wartende nur bei Erfolg (onload ohne onerror) | TEILE-12 | code-wache **L1** |
+| Gruppieren nimmt an, Zusammengehöriges stehe nebeneinander; Kopf ohne Daten | TEILE-13 | Test mit echten Daten: jeder Eintrag einmal, eine Gruppe je Schlüssel, neuer Eintrag erscheint |
+| Sprungziel (#anker, scrollIntoView) unter haftender Kopfleiste | WEBUI-07 | Browser-Test: Ziel-Oberkante ≥ Unterkante der Leiste; Lösung `scroll-padding-top` an einer Stelle |
+| Massendaten (von Hand, Skript, Sprachmodell) ohne Plausibilität | DATEN-10 | Datenprüfung: Übersetzung = Quelle, Sprachen gleich, Platzhalter, Ableitung passt nicht zum Stamm |
+| Benutzter Sprachschlüssel fehlt; zwei Seiten tragen denselben Titel | SPRACHE-01/-05 | Prüfung der fertigen Sprachtabelle (im Programm geladen, nicht als Text gesucht) |
+| Commits, die am lokalen Hook vorbeigehen (Online-Editor, Web-Oberfläche) | — | dieselben Prüfungen ohne Browser in der CI bei jedem Push |
+
+**Regeln dazu.**
+1. **Eine Prüfung findet die Art, nicht den Einzelfall.** Sie läuft über alle Seiten oder alle Daten, nicht nur über
+   die Stelle des Fehlers. Ein Fall, der nur einmal vorkam und keine Art hat, bekommt keine eigene Prüfung (Grund im
+   progress).
+2. **Altbestand als Ratsche.** Was die neue Prüfung beim Einführen findet und nicht sofort behoben wird, steht in einer
+   Baseline, die nur kleiner wird; Ausnahmen nur mit Grund. Neue Funde sind rot.
+3. **Gilt auch für Commits ohne Hook.** Schreibt ein Online-Editor oder ein Dienst direkt ins Repo, laufen die
+   Prüfungen ohne Browser in der CI. Eine lokale Prüfung, die solche Commits nie sieht, ist eine stille Grenze (§37).
+4. **Konfiguration vor Code.** Braucht neuer Server-Code eine neue Umgebungsvariable, wird sie gesetzt, bevor der Code
+   ausgeliefert wird. Steht in der progress-Datei der PD als eigener Schritt.
+5. **Fachwissen prüft keine Maschine.** Was ein Sprachmodell an Inhalt erzeugt (Übersetzungen, Fachbegriffe,
+   Wortformen), bekommt eine Stichprobe durch den User als Klicktest-Zeile. Die Datenprüfung findet nur Formfehler.
+
+**Warum:** Ein behobener Fehler ohne Prüfung kommt an anderer Stelle wieder. Die Muster-Auswertung kostet eine
+Sitzung und fand hier mehr unbemerkte Fehler als die ursprünglichen neun.
 
 ---
 

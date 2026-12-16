@@ -83,7 +83,8 @@ bin/
   check-projects.sh              prüft, ob alle Projekte richtig angebunden sind
   tz-check.mjs                   prüft den Zeitzonen-Baustein eines Projekts (WEB §34 Regel 6):
                                  node bin/tz-check.mjs --modul <pfad>; --rot = Gegenprobe
-  code-wache.mjs                 sucht Zeit-, Doppel- und Rollenfehler (WEB §35): --alle | --geaendert,
+  code-wache.mjs                 sucht Zeit-, Doppel- und Rollenfehler (WEB §35), fremde Seiten-Dateien, globale
+                                 CSS-Namen, Lader ohne Fehlerfall (B1/B2/L1, WEB §38): --alle | --geaendert,
                                  --streng, --rot = Selbstprobe; --hook = nach jedem Edit/Write (hook-eintragen.mjs)
   audit-profil.mjs               scannt ein Projekt und gibt den passenden Audit-Prompt aus (AUDIT_UNIVERSAL):
                                  --root, --prompt, --module, --luecken, --check, --neu, --seite; Test: test-audit-profil.mjs
