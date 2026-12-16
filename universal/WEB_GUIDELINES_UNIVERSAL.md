@@ -1461,7 +1461,9 @@ sie werden behoben oder als Altbestand mit Ratsche geführt. Jede Prüfung bekom
    die Stelle des Fehlers. Ein Fall, der nur einmal vorkam und keine Art hat, bekommt keine eigene Prüfung (Grund im
    progress).
 2. **Altbestand als Ratsche.** Was die neue Prüfung beim Einführen findet und nicht sofort behoben wird, steht in einer
-   Baseline, die nur kleiner wird; Ausnahmen nur mit Grund. Neue Funde sind rot.
+   Baseline, die nur kleiner wird; Ausnahmen nur mit Grund. Neue Funde sind rot. Eine neue Regel im GETEILTEN
+   Werkzeug (code-wache) wird in jedem Projekt mit dessen Konfiguration im selben Zug nachgezogen: Werkzeug-Pin der CI
+   und Baseline, sonst ist dort der nächste Push rot (Beleg 2026-12-16: pre-push eines anderen Projekts blockiert).
 3. **Gilt auch für Commits ohne Hook.** Schreibt ein Online-Editor oder ein Dienst direkt ins Repo, laufen die
    Prüfungen ohne Browser in der CI. Eine lokale Prüfung, die solche Commits nie sieht, ist eine stille Grenze (§37).
 4. **Konfiguration vor Code.** Braucht neuer Server-Code eine neue Umgebungsvariable, wird sie gesetzt, bevor der Code
