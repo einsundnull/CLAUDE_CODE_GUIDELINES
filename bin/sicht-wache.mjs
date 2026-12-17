@@ -49,7 +49,11 @@ const GERAETE = { pc: { w: 1280, h: 900, mobile: false, dpr: 1 }, telefon: { w: 
 
 // Läuft in der Seite. window.__sicht(phase, nurNeu) liefert Funde; __sichtTipps(), __sichtKlick() für Phase 2 und 3.
 const SONDE = `(() => {
-  const vw = () => document.documentElement.clientWidth, vh = () => innerHeight;
+  // Sichtbarer Ausschnitt (visualViewport), nicht die gedachte Fläche: am Telefon ist sie bei breiter Seite größer als der
+  // Bildschirm (innerHeight 1629 bei 800 sichtbar), „fixed bottom:0“ liegt dann unter dem Bild (German 2026-12-18).
+  const vv = () => window.visualViewport || { offsetLeft: 0, offsetTop: 0, width: document.documentElement.clientWidth, height: innerHeight };
+  const X0 = () => vv().offsetLeft, Y0 = () => vv().offsetTop;
+  const vw = () => vv().offsetLeft + vv().width, vh = () => vv().offsetTop + vv().height;
   const name = (el) => { if (!el || el.nodeType !== 1) return '?'; let s = el.tagName.toLowerCase(); if (el.id) return s + '#' + el.id;
     const c = [...el.classList].filter((x) => !/^(is-|has-)|(^|-)(open|active|on|show|shown|visible|hidden|collapsed|expanded)$/.test(x)).slice(0, 2);
     return s + (c.length ? '.' + c.join('.') : ''); };
@@ -92,13 +96,14 @@ const SONDE = `(() => {
   function pruefe(el, phase, f, raus) {
     const w = wirksam(el); if (w.leer) return;
     const W = vw(), H = vh();
-    const ganzDraussen = w.R <= 0 || w.B <= 0 || w.L >= W || w.T >= H;
+    const x0 = X0(), y0 = Y0();
+    const ganzDraussen = w.R <= x0 || w.B <= y0 || w.L >= W || w.T >= H;
     if (ganzDraussen) return;
     const inhalt = (el.textContent || '').trim() || /^(input|select|textarea|img|svg)$/i.test(el.tagName) || el.querySelector('img, svg, input, select, textarea');
-    if (inhalt && !w.scroller && (w.L < -1 || w.T < -1 || w.R > W + 1 || w.B > H + 1)) {
+    if (inhalt && !w.scroller && (w.L < x0 - 1 || w.T < y0 - 1 || w.R > W + 1 || w.B > H + 1)) {
       let vorfahrGemeldet = false; for (let a = el.parentElement; a; a = a.parentElement) if (raus.has(a)) { vorfahrGemeldet = true; break; }
       if (!vorfahrGemeldet) { raus.add(el);
-        const seite = [w.L < -1 ? 'links ' + Math.round(-w.L) : '', w.R > W + 1 ? 'rechts ' + Math.round(w.R - W) : '', w.T < -1 ? 'oben ' + Math.round(-w.T) : '', w.B > H + 1 ? 'unten ' + Math.round(w.B - H) : ''].filter(Boolean).join(', ');
+        const seite = [w.L < x0 - 1 ? 'links ' + Math.round(x0 - w.L) : '', w.R > W + 1 ? 'rechts ' + Math.round(w.R - W) : '', w.T < y0 - 1 ? 'oben ' + Math.round(y0 - w.T) : '', w.B > H + 1 ? 'unten ' + Math.round(w.B - H) : ''].filter(Boolean).join(', ');
         f.push({ regel: 'S-RAUS', el: pfad(el), text: 'ragt aus dem Bildschirm (' + seite + ' px)', phase }); }
       else raus.add(el);
     }
@@ -111,7 +116,7 @@ const SONDE = `(() => {
     if (!fuehrt || !inhalt) return;   // leere Knöpfe (Abdeckung hinter einer Schublade) sieht niemand
     const alt = el.style.getPropertyValue('pointer-events'), prio = el.style.getPropertyPriority('pointer-events');
     el.style.setProperty('pointer-events', 'auto', 'important');
-    const L = Math.max(w.L, 0), T = Math.max(w.T, 0), R = Math.min(w.R, W), B = Math.min(w.B, H);
+    const L = Math.max(w.L, x0), T = Math.max(w.T, y0), R = Math.min(w.R, W), B = Math.min(w.B, H);
     // 15 Punkte bis nah an die Ränder: ein runder Knopf über dem Zeilenende (Augen-Knopf über der Sprachkarte) traf vorher keinen
     const punkte = []; for (const y of [0.25, 0.5, 0.75]) for (const x of [0.05, 0.275, 0.5, 0.725, 0.95]) punkte.push([L + (R - L) * x, T + (B - T) * y]);
     // runde Ecken: Punkte außerhalb der Rundung gehören nicht zum Element (sonst „verdeckt“ der Hintergrund einen runden Knopf)
@@ -153,9 +158,14 @@ const SONDE = `(() => {
     return ab.flaechen.some((d) => { if (d.contains(el)) return false; const iD = st.findIndex((e) => e === d || d.contains(e)); return iD >= 0 && (iE < 0 || iD < iE); }); }
   // S-BREIT: die Seite ist breiter als der Bildschirm, und feste Bedienteile liegen deshalb (teilweise oder ganz) rechts
   // außerhalb. Ganz außerhalb gilt sonst als absichtlich versteckt — hier nicht: man erreicht sie nur durch Wischen.
-  window.__sichtBreit = () => { const de = document.documentElement, W = de.clientWidth, sw = de.scrollWidth; if (sw <= W + 1) return [];
-    const weg = wurzeln().filter((w) => getComputedStyle(w).position === 'fixed' && sichtbar(w) && (w.textContent || '').trim() && w.getBoundingClientRect().right > W + 1 && w.getBoundingClientRect().left >= 0);
-    return weg.length ? [{ regel: 'S-BREIT', el: 'html', text: 'Seite ist ' + sw + ' px breit bei ' + W + ' px Bildschirm; feste Teile liegen rechts draußen: ' + weg.slice(0, 3).map(pfad).join(', '), phase: 'nach dem Laden' }] : []; };
+  window.__sichtBreit = () => { const de = document.documentElement, sw = de.scrollWidth, x0 = X0(), y0 = Y0(), W = vw(), H = vh();
+    // Gedachte Fläche größer als der sichtbare Ausschnitt (Seite breiter als das Telefon): „fixed“ hängt an ihrem Rand.
+    // Toleranz 20 px: am Rechner ist innerWidth um die Bildlaufleiste (15–17 px) größer als der Ausschnitt — keine breitere Seite
+    if (innerWidth <= W - x0 + 20 && innerHeight <= H - y0 + 20) return [];
+    const weg = wurzeln().filter((w) => { if (getComputedStyle(w).position !== 'fixed' || !sichtbar(w) || !(w.textContent || '').trim()) return false;
+      const r = w.getBoundingClientRect(); if (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) return false;   // ganz außerhalb auch der gedachten Fläche: Schublade
+      return r.right > W + 1 || r.bottom > H + 1 || r.left < x0 - 1 || r.top < y0 - 1; });
+    return weg.length ? [{ regel: 'S-BREIT', el: 'html', text: 'Seite ist ' + sw + ' px breit bei ' + Math.round(W - x0) + ' px Bildschirm; feste Teile liegen draußen: ' + weg.slice(0, 3).map(pfad).join(', '), phase: 'nach dem Laden' }] : []; };
   window.__sicht = (phase, extra, nur) => { const f = [], raus = new Set(); const ab = abdeckungen();
     for (const el of (nur || kandidaten(extra))) { if (dahinter(el, ab)) continue; pruefe(el, phase, f, raus); } return f; };
   window.__sichtTipps = () => { const f = []; const tipps = [...document.querySelectorAll('[role=tooltip], [class*="tip"], [class*="tooltip"]')]
@@ -244,7 +254,7 @@ async function pruefeSeiten(pages, root = ROOT) {
 async function rot() {
   const tmp = mkdtempSync(path.join(os.tmpdir(), 'sicht-rot-'));
   const w = (n, t) => writeFileSync(path.join(tmp, n), t);
-  const kopf = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>x</title><style>body{margin:0;font:14px Arial}'
+  const kopf = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>x</title><style>body{margin:0;font:14px Arial}'
     + '.leiste{position:fixed;left:16px;bottom:16px;z-index:5;display:flex;gap:8px}'
     + '.knopf{position:relative;background:#235;color:#fff;border:0;padding:8px 12px;white-space:nowrap}'
     + '.knopf-tip{position:absolute;left:0;bottom:120%;width:120px;background:#111;color:#fff;padding:4px;opacity:0;visibility:hidden}'
@@ -267,7 +277,7 @@ async function rot() {
   w('gut-dialog.html', kopf + '<div class="leiste"><button class="knopf">Speichern</button></div>'
     + '<div style="position:fixed;inset:0;background:#0008;z-index:99"><div role="dialog" aria-modal="true" style="margin:80px auto;width:220px;background:#fff;padding:12px">Bitte anmelden</div></div></body></html>');
   const fehler = [];
-  w('breit.html', kopf + '<div style="position:fixed;top:8px;right:8px;background:#235;color:#fff;padding:6px">Auge</div><table style="width:900px"><tr><td>breite Tabelle</td></tr></table></body></html>');
+  w('breit.html', kopf + '<div style="position:fixed;top:8px;right:8px;background:#235;color:#fff;padding:6px">Auge</div><div style="position:fixed;left:0;bottom:0;background:#235;color:#fff;padding:6px">Leiste unten</div><table style="width:900px"><tr><td>breite Tabelle</td></tr></table></body></html>');
   const funde = await pruefeSeiten(['schlecht.html', 'gut.html', 'gut-dialog.html', 'breit.html'], tmp);
   const s = funde.filter((f) => f.key.startsWith('schlecht'));
   if (!s.some((f) => f.regel === 'S-TEXT' && /knopf-tip/.test(f.key))) fehler.push('S-TEXT feuert nicht (Tipp läuft über)');
