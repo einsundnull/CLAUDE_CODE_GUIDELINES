@@ -1544,6 +1544,41 @@ kaum zu sehen ist.
 
 ---
 
+## §40 Was sichtbar sein soll, ist ganz sichtbar: im Bild, nicht verdeckt, Text auf seinem Hintergrund  [A/B]
+
+> **Verbindlich ab 2026-12-18**, bestellt vom User im Projekt German: *„Die Legende wird jetzt häufig außerhalb des
+> Bildschirms angezeigt … und sie wird auch von der Seitenleiste für die Übungen überlagert. Das darf nicht passieren.
+> Elemente müssen immer sichtbar sein, wenn sie sichtbar sein sollen. Da mal einen Test einführen, der die komplette
+> App, diese und auch die anderen Apps prüft.“* und *„die dunkle Hinterlegung reicht nicht aus, um den Text vollständig
+> zu hinterlegen“*. Befund dort: ein Feld öffnete mit `right: 0` an einem Knopf, der inzwischen links am Rand saß
+> (108 px aus dem Bild, unter dem ☰-Knopf); Tipps erbten `white-space: nowrap` vom Knopf, der weiße Text lief bis
+> 317 px über den dunklen Kasten. Beim Bau der Prüfung: die Sprachkarte der Navbar lag hinter einem runden FAB.
+
+**Die Regeln — von der ersten Zeile an:**
+1. **Aufklappendes wird am Bildschirm ausgerichtet, nicht nur am Knopf.** Menü, Legende, Tipp, Auswahl-Karte: nach dem
+   Öffnen messen und in den Bildschirm schieben (mindestens 8 px Rand), Breite höchstens Bildschirm minus Rand. Die
+   Richtung folgt dem Platz (Knopf links → nach rechts öffnen). `100vw` ist am Telefon nicht der Bildschirm, wenn die
+   Seite breiter angelegt ist (A4-Blätter): mit `document.documentElement.clientWidth` rechnen.
+2. **Ein Tipp bricht um.** Jeder Tipp/Hinweis-Kasten setzt `white-space: normal` selbst (Knöpfe setzen oft `nowrap`,
+   das wird vererbt), hat eine Höchstbreite und wächst in der Höhe mit. Text steht nie außerhalb seines Hintergrunds.
+3. **Ebenen sind geplant.** Was über anderem aufklappt, liegt über ALLEM in seiner Nähe, auch ohne Maus und Fokus: die
+   Leiste hebt sich mit einer Klasse, solange ihr Menü offen ist (nicht nur per `:hover`/`:focus-within`). Die
+   z-index-Stufen des Projekts stehen an einer Stelle (Kommentar oder Variablen), neue Ebenen ordnen sich dort ein.
+4. **Feste Bedienteile überlappen sich nicht.** Feste Knöpfe, Leisten, Griffe einer Seitenleiste: auf Rechner UND
+   Telefon so verteilt, dass keiner einen anderen verdeckt — auch nicht, wenn ein Feld daneben aufklappt.
+5. **Ganz draußen ist erlaubt, halb draußen nicht.** Eine zugeklappte Schublade darf ganz außerhalb liegen; was
+   teilweise hineinragt, gilt als sichtbar gemeint und muss ganz hinein.
+
+**Prüfung:** `node <guidelines>/bin/sicht-wache.mjs` im Projekt-Root (Chrome ohne Fenster, jede Seite auf Rechner
+1280×900 und Telefon 390×844). Geprüft wird die Bedienoberfläche: alles in festen/haftenden Elementen, jeder Tipp
+(sichtbar gemacht wie beim Zeigen mit der Maus) und alles, was ein Knopf mit `aria-expanded` öffnet (einmal geklickt,
+geprüft, wieder zu; Links werden dabei nicht verlassen). Regeln: **S-RAUS** (ragt über den Bildschirmrand), **S-VERDECKT**
+(2 von 15 Messpunkten eines Knopfs oder Texts gehören einem fremden Baustein darüber), **S-TEXT** (Text steht außerhalb
+des eigenen Hintergrunds). Altbestand als Ratsche (`sicht-wache.baseline.json`, §38 Nr. 2), Ausnahmen mit Grund
+(`sicht-wache.allow.txt`), Selbstprobe `--rot`. Ein Menü ohne `aria-expanded` öffnet die Prüfung nicht: Aufklappendes
+trägt deshalb `aria-expanded` (das braucht auch der Screenreader). Läuft nach jeder PD, die Oberfläche oder geteilte
+Module ändert, und im Audit (Modul WEBUI). Gemeinsamer Baustein mit fouc-wache: `bin/_seiten-browser.mjs`.
+
 ## Memo — Wertschätzung und Umgang miteinander (User 2026-10-14)
 
 Vom User wörtlich so gesagt und zum Festhalten gewünscht (hier sinngemäß gekürzt):
