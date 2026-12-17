@@ -1520,11 +1520,19 @@ auch, wenn das CSS „gleich danach“ kommt: Auf einer schnellen Leitung sieht 
 7. **„Seite verstecken, bis alles da ist“ ist die letzte Wahl.** `body{visibility:hidden}` bis ein Skript fertig ist
    tauscht Flackern gegen eine leere Seite und hängt am Skript; wenn überhaupt, dann nur mit festem Zeitlimit im CSS
    (Animation, die nach höchstens 1 s sichtbar macht) und nur für einen klar benannten Teil.
+8. **Keine Rohfassung, die ein Skript dann ersetzt** (User German 2026-12-17: *„eine Tabelle, die kein CSS hat … breite,
+   den gesamten Bildschirm einnehmende Tabelle, die nach ca. einer Sekunde in die richtige Darstellung übergeht“*).
+   Baut ein Skript aus HTML-Bausteinen die eigentliche Ansicht (Blätter, Karten, Tabs) und entfernt die Bausteine danach,
+   sind die Bausteine bis dahin zu sehen, roh und in falscher Breite. Der CLS-Wert sieht das nicht (nichts wird
+   verschoben, alles ausgetauscht). Antwort: die Bausteine per CSS verbergen (`display:none` für genau diesen Teil, nicht
+   die Seite), mit Zeitlimit nach Nr. 7, falls das Skript ausfällt. Das Skript darf an den verborgenen Bausteinen keine
+   Maße lesen. Ein absichtlicher Lade-Hinweis („Lade …“) trägt `data-fouc-platzhalter`.
 
 **Prüfung:** `node <guidelines>/bin/fouc-wache.mjs` (Quelltext, schnell, im Commit-Hook und in der CI) und
 `… --browser` (lädt jede Seite in Chrome ohne Fenster, frisches Profil, künstliche Netz-Verzögerung, misst: spät
 eintreffende Stylesheets und `<style>`, die sichtbare Elemente treffen; Layout-Sprünge beim Laden mit Quelle;
-Klassenwechsel an `<html>`/`<body>` nach dem ersten Bild). Projekt-Paare (Regel Q-PAAR) in `<root>/fouc-wache.json`,
+Klassenwechsel an `<html>`/`<body>` nach dem ersten Bild; Regel B-ROH: große Elemente aus dem HTML, die schon
+zu sehen waren und dann entfernt wurden). Projekt-Paare (Regel Q-PAAR) in `<root>/fouc-wache.json`,
 fehlende `<link>` trägt `--reparieren --schreiben` nach (vorher Trockenlauf). Altbestand als Ratsche
 (`fouc-wache.baseline.json`, §38 Nr. 2), Ausnahmen mit Grund (`fouc-wache.allow.txt`). Selbstprobe: `--rot`.
 Der Browser-Teil läuft nach jeder PD, die Seiten oder geteilte Module ändert, und im Audit (Modul WEBUI).

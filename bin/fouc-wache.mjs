@@ -34,6 +34,11 @@
 //   B-SPRUNG     W  Layout-Verschiebung beim Laden ohne Benutzer-Eingabe (CLS-Summe > 0,01; Quelle genannt). F ab 0,1
 //   B-ZUSTAND    W  Klassen an <html>/<body> wechseln NACH dem ersten Bild (gespeicherte Einstellung wird zu spät
 //                   angewandt: Seite erscheint erst im Standard-Zustand, dann umgeschaltet)
+//   B-ROH        F  ein großes Element (ab 5 % des Fensters) war in einem gezeichneten Bild zu sehen und wurde danach vom
+//                   Skript entfernt (nur Elemente aus dem HTML-Quelltext): die Seite zeigt erst eine Rohfassung (z. B. breite Tabellen), die ein Skript dann
+//                   ersetzt. CLS zählt das nicht, weil nichts verschoben, sondern ausgetauscht wird (German 2026-12-17,
+//                   Übungsseiten: rohe .ex-section vor dem A4-Umbau). Antwort: Rohfassung per CSS verbergen, bis das
+//                   Skript fertig ist. Ein absichtlicher Lade-Platzhalter trägt data-fouc-platzhalter.
 //
 // GRENZEN: Der Browser-Teil misst ein Fenster 1280×900, frisches Profil (kein Cache = schlimmster Fall), eine
 //   Verzögerung je Anfrage (--latenz). Inhalte hinter Anmeldung sieht er nur, soweit die Seite ohne Anmeldung zeichnet.
@@ -220,6 +225,21 @@ async function launch() {
 const SONDE = `(() => {
   const F = window.__fouc = { css: [], style: [], shifts: [], klassen: [], fcp: null };
   const now = () => performance.now();
+  // B-ROH: in jedem Bild (requestAnimationFrame läuft vor dem Zeichnen) große sichtbare Elemente merken; am Ende melden,
+  // welche davon nicht mehr im Dokument hängen. Nur die äußersten (deren Eltern noch hängen) zählen.
+  // Nur was im HTML-Quelltext stand (beim DOMContentLoaded da, vor den Handlern der Seite): ein Skript, das seine eigenen
+  // Blätter neu baut, tauscht im selben Bild aus und ist keine Rohfassung.
+  const gesehen = new Map(); let ausHtml = null;
+  document.addEventListener('DOMContentLoaded', () => { ausHtml = new WeakSet(document.querySelectorAll('*')); }, { once: true, capture: true });
+  const scan = () => { if (!document.body) return; const vf = innerWidth * innerHeight;
+    for (const el of document.body.querySelectorAll('*')) { if (gesehen.has(el) || el.closest('[data-fouc-platzhalter]')) continue;
+      const r = el.getBoundingClientRect(); if (r.width * r.height < vf * 0.05 || r.bottom < 0 || r.top > innerHeight) continue;
+      const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.opacity === '0') continue;
+      gesehen.set(el, { t: Math.round(now()), a: Math.round(r.width * r.height / vf * 100) }); } };
+  const tick = () => { scan(); if (now() < 10000) requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  window.__foucRoh = () => [...gesehen].filter(([el]) => !el.isConnected && ausHtml && ausHtml.has(el) && (!el.parentElement || el.parentElement.isConnected || !gesehen.has(el.parentElement)))
+    .map(([el, v]) => ({ el: desc(el), ...v })).sort((x, y) => y.a - x.a);
   const painted = () => { if (F.fcp == null) { const e = performance.getEntriesByName('first-contentful-paint')[0]; if (e) F.fcp = e.startTime; } return F.fcp != null; };
   try { new PerformanceObserver((l) => { for (const e of l.getEntries()) if (e.name === 'first-contentful-paint') F.fcp = e.startTime; }).observe({ type: 'paint', buffered: true }); } catch (e) {}
   const desc = (el) => { if (!el || !el.tagName) return '?'; let s = el.tagName.toLowerCase(); if (el.id) s += '#' + el.id; const c = typeof el.className === 'string' ? el.className.trim().split(/\\s+/).filter(Boolean).slice(0, 3) : []; if (c.length) s += '.' + c.join('.'); return s; };
@@ -290,7 +310,7 @@ async function browser(pages, root = ROOT) {
         await b.send('Page.navigate', { url: base + '/' + rel.split('/').map(encodeURIComponent).join('/') }, sessionId);
         const t0 = Date.now(); while (!loaded && Date.now() - t0 < timeout) await new Promise((r) => setTimeout(r, 50));
         await new Promise((r) => setTimeout(r, 1500 + latenz * 4)); // Nachlader (fetch -> Zustand, späte Module)
-        const r = await b.send('Runtime.evaluate', { expression: 'JSON.stringify(window.__fouc || null)', returnByValue: true }, sessionId);
+        const r = await b.send('Runtime.evaluate', { expression: 'JSON.stringify(window.__fouc ? Object.assign(window.__fouc, { roh: window.__foucRoh() }) : null)', returnByValue: true }, sessionId);
         const F = JSON.parse(r.result.value || 'null');
         if (!F) { funde.push({ regel: 'B-FEHLT', key: rel, text: `${rel}: Sonde lief nicht (Seite leitet um oder lädt nicht)` }); continue; }
         roh[rel] = F;
@@ -303,6 +323,7 @@ async function browser(pages, root = ROOT) {
           const q = [...new Set(F.shifts.flatMap((s) => s.q))].slice(0, 4).join(', ');
           funde.push({ regel: cls >= 0.1 ? 'B-SPRUNG' : 'B-SPRUNG-W', key: rel, text: `${rel}: Layout springt beim Laden, CLS ${cls.toFixed(3)} in ${F.shifts.length} Schritten (Quelle: ${q || '?'})` });
         }
+        if (F.roh && F.roh.length) funde.push({ regel: 'B-ROH', key: rel, text: `${rel}: ${F.roh.length} große Elemente waren schon zu sehen und wurden dann entfernt (Rohfassung sichtbar), z. B. ${F.roh.slice(0, 3).map((x) => x.el + ' ' + x.a + ' % @' + x.t + 'ms').join(', ')}` });
         const k = F.klassen.filter((x) => x.dazu.length || x.weg.length);
         if (k.length) funde.push({ regel: 'B-ZUSTAND', key: rel, text: `${rel}: Klassen an <html>/<body> wechseln nach dem ersten Bild: ${k.slice(0, 3).map((x) => x.el + ' +' + x.dazu.join(' +') + (x.weg.length ? ' −' + x.weg.join(' −') : '') + ' @' + x.t + 'ms').join('; ')}` });
       } catch (e) {
@@ -354,10 +375,10 @@ async function rot() {
   // schlecht.html: Knopf sofort da, CSS per Skript; <style> nach dem ersten Bild; Klasse nach dem Bild; Sprung.
   w('knopf.css', '.knopf{background:#c00;color:#fff;padding:12px 20px;border-radius:8px}');
   w('schlecht.html', '<!DOCTYPE html><html><head><meta charset="utf-8"><title>x</title></head><body><p>Hallo</p><button class="knopf">Los</button>'
-    + '<div id="platz"></div><link rel="stylesheet" href="spaet.css">'
+    + '<div id="platz"></div><div id="roh" style="height:400px;background:#eee">Rohfassung</div><link rel="stylesheet" href="spaet.css">'
     + '<script>var l=document.createElement("link");l.rel="stylesheet";l.href="knopf.css";document.head.appendChild(l);'
     + 'setTimeout(function(){var s=document.createElement("style");s.textContent="p{color:red}";document.head.appendChild(s);'
-    + 'document.body.classList.add("dunkel");var d=document.createElement("div");d.style.height="300px";document.body.insertBefore(d,document.body.firstChild);},300);</script></body></html>');
+    + 'document.body.classList.add("dunkel");document.getElementById("roh").remove();var d=document.createElement("div");d.style.height="300px";document.body.insertBefore(d,document.body.firstChild);},300);</script></body></html>');
   w('spaet.css', 'p{font-size:20px}');
   w('gut.html', '<!DOCTYPE html><html class="dunkel"><head><meta charset="utf-8"><title>x</title><link rel="stylesheet" href="knopf.css"></head><body><p>Hallo</p><button class="knopf">Los</button></body></html>');
   w('a.css', '@import url("knopf.css");\n@font-face{font-family:X;src:url(x.woff2)}');
@@ -371,7 +392,7 @@ async function rot() {
   for (const r of ['Q-BODY-CSS', 'Q-IMPORT', 'Q-FONT', 'Q-JS-CSS']) if (!q.some((f) => f.regel === r)) fehler.push(r + ' feuert nicht');
   if (pruefeHtml('gut.html', readFileSync(path.join(tmp, 'gut.html'), 'utf8')).length) fehler.push('gut.html meldet Quelltext-Funde');
   const { funde } = await browser(['schlecht.html', 'gut.html'], tmp);
-  for (const r of ['B-SPAET-CSS', 'B-SPAET-STYLE', 'B-ZUSTAND']) if (!funde.some((f) => f.regel === r && f.key.startsWith('schlecht'))) fehler.push(r + ' feuert nicht');
+  for (const r of ['B-SPAET-CSS', 'B-SPAET-STYLE', 'B-ZUSTAND', 'B-ROH']) if (!funde.some((f) => f.regel === r && f.key.startsWith('schlecht'))) fehler.push(r + ' feuert nicht');
   if (!funde.some((f) => /^B-SPRUNG/.test(f.regel) && f.key === 'schlecht.html')) fehler.push('B-SPRUNG feuert nicht');
   const gutF = funde.filter((f) => f.key.startsWith('gut'));
   if (gutF.length) fehler.push('gut.html meldet: ' + gutF.map((f) => f.regel).join(', '));
