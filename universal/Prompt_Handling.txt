@@ -236,6 +236,10 @@ berührt hat, untersucht auf:
     sieht nur Commits. Beleg: myLangSite, Google-OAuth-Datei in functions/ ging bei jedem Functions-Deploy mit.
   - Läuft die Prüfung wirklich (seit 2026-12-12, PRÜFSTAND §S6): für jede Prüfung, auf die sich das Audit stützt, steht
     ihre eigene Ausgabe im Protokoll (lokal oder CI). „Übersprungen“ und „grün“ werden nie zusammengezählt.
+  - Beim Laden springt nichts (seit 2026-12-18, WEB §39 Nr. 9): hat die PD Seiten oder geteilte Module für den Browser
+    geändert, läuft fouc-wache --browser über ALLE Seiten (nicht nur die berührten: ein Leisten-Modul wirkt überall).
+    B-WANDERT und B-SPRUNG sind Befunde dieser PD. Beleg: German, eine neue Bedienleiste ließ auf rund 90 Seiten Blatt
+    und Titel 60–380 px rücken; CLS meldete auf den Übungen nur Warnungen, gesehen hat es der User.
   - Neue oder verschobene Felder (seit 2026-11-14, WEB §31): in welchem Dokument liegt das
     Feld, wer kann dieses Dokument lesen? Gilt auch, wenn die PD die Leseregel nicht berührt.
     Steht das Feld nicht in der Erlaubt-Liste der Sammlung: Befund HOCH.

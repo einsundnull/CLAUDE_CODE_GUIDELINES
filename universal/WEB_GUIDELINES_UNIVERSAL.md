@@ -1519,7 +1519,7 @@ auch, wenn das CSS „gleich danach“ kommt: Auf einer schnellen Leitung sieht 
    die Schrift des ersten Bildschirms mit `<link rel="preload" as="font" crossorigin>`.
 7. **„Seite verstecken, bis alles da ist“ ist die letzte Wahl.** `body{visibility:hidden}` bis ein Skript fertig ist
    tauscht Flackern gegen eine leere Seite und hängt am Skript; wenn überhaupt, dann nur mit festem Zeitlimit im CSS
-   (Animation, die nach höchstens 1 s sichtbar macht) und nur für einen klar benannten Teil.
+   (Animation, die nach höchstens 3 s sichtbar macht), nie für die Navigation oben und nur in der Form von Nr. 9.
 8. **Keine Rohfassung, die ein Skript dann ersetzt** (User German 2026-12-17: *„eine Tabelle, die kein CSS hat … breite,
    den gesamten Bildschirm einnehmende Tabelle, die nach ca. einer Sekunde in die richtige Darstellung übergeht“*).
    Baut ein Skript aus HTML-Bausteinen die eigentliche Ansicht (Blätter, Karten, Tabs) und entfernt die Bausteine danach,
@@ -1527,12 +1527,33 @@ auch, wenn das CSS „gleich danach“ kommt: Auf einer schnellen Leitung sieht 
    verschoben, alles ausgetauscht). Antwort: die Bausteine per CSS verbergen (`display:none` für genau diesen Teil, nicht
    die Seite), mit Zeitlimit nach Nr. 7, falls das Skript ausfällt. Das Skript darf an den verborgenen Bausteinen keine
    Maße lesen. Ein absichtlicher Lade-Hinweis („Lade …“) trägt `data-fouc-platzhalter`.
+9. **Was zu sehen ist, wandert nicht** (User German 2026-12-17/18: *„Tabellen springen/komisch in den Übungen“*).
+   Ein Titel, ein Blatt, eine Tabelle oder ein Knopf, der schon gezeichnet ist, steht danach ohne Eingabe nicht
+   woanders. Typische Ursache: mehrere Module entscheiden unabhängig und nacheinander über die Lage (Seitenleiste
+   rechts schiebt den Inhalt, Bedienleiste links schiebt ihn zurück, eine Einstellung aus einer Datei kommt nach
+   2 s). Gemessen 2026-12-18: das A4-Blatt rückte 62 px, auf drei Seiten 220 px hin und zurück, Knöpfe 190 px.
+   Chromes CLS-Zahl gewichtete den 62-px-Ruck mit 0,03 und meldete ihn nur als Warnung: deshalb misst die Prüfung
+   die Lage des Sichtbaren selbst. Antworten in dieser Reihenfolge:
+   a) Zustand und Platz vor dem ersten Bild (Nr. 4, 5).
+   b) Leisten, die später kommen, überlagern (`position: fixed`) statt den Inhalt zu schieben — eine Design-Frage,
+      also mit dem User.
+   c) **Erst fertig, dann zeigen**, wenn a) und b) nicht gehen, weil die Lage nur mit einer Kopie der Logik
+      vorherzusagen wäre: alles unter der Navigation (`body > :not(<navbar>)`) mit `visibility:hidden` UND
+      `opacity:0` verbergen (ein Kind kann `visibility` wieder auf `visible` setzen, `opacity` des Vorfahren nicht),
+      `pointer-events:none`, Zeitlimit als CSS-Animation (≤ 3 s). Ein Skript setzt eine Klasse an `<html>`, sobald
+      die Seite RUHIG ist (z. B. 150 ms ohne Änderung an Klassen/Stil von `<html>`/`<body>` und am Inhalt) und die
+      Daten, die die Ansicht bestimmen, da sind; eigene Obergrenze (≤ 2,5 s). Die Navigation oben bleibt sichtbar
+      und darf sich dabei selbst nicht bewegen (Schrift vorladen, Nr. 6). Vorlage: German `js/seite-bereit.js` +
+      `css/seite-bereit.css`.
+   Wer eine Lage-Klasse spät setzt, prüft danach mit dem Browser-Lauf, ob etwas Sichtbares rückt.
 
 **Prüfung:** `node <guidelines>/bin/fouc-wache.mjs` (Quelltext, schnell, im Commit-Hook und in der CI) und
 `… --browser` (lädt jede Seite in Chrome ohne Fenster, frisches Profil, künstliche Netz-Verzögerung, misst: spät
 eintreffende Stylesheets und `<style>`, die sichtbare Elemente treffen; Layout-Sprünge beim Laden mit Quelle;
 Klassenwechsel an `<html>`/`<body>` nach dem ersten Bild; Regel B-ROH: große Elemente aus dem HTML, die schon
-zu sehen waren und dann entfernt wurden). Projekt-Paare (Regel Q-PAAR) in `<root>/fouc-wache.json`,
+zu sehen waren und dann entfernt wurden; Regel B-WANDERT (Nr. 9): Titel, Tabellen, Blätter, Knöpfe und Kinder des
+`<body>`, die schon zu sehen waren und danach um 8 px oder mehr woanders stehen — gemessen wird, was sichtbar ist
+(`checkVisibility` mit `opacity`/`visibility` der Vorfahren), nicht die CLS-Zahl). Projekt-Paare (Regel Q-PAAR) in `<root>/fouc-wache.json`,
 fehlende `<link>` trägt `--reparieren --schreiben` nach (vorher Trockenlauf). Altbestand als Ratsche
 (`fouc-wache.baseline.json`, §38 Nr. 2), Ausnahmen mit Grund (`fouc-wache.allow.txt`). Selbstprobe: `--rot`.
 Der Browser-Teil läuft nach jeder PD, die Seiten oder geteilte Module ändert, und im Audit (Modul WEBUI).
