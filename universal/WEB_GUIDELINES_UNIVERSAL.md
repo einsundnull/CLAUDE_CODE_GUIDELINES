@@ -1600,6 +1600,30 @@ des eigenen Hintergrunds). Altbestand als Ratsche (`sicht-wache.baseline.json`, 
 trägt deshalb `aria-expanded` (das braucht auch der Screenreader). Läuft nach jeder PD, die Oberfläche oder geteilte
 Module ändert, und im Audit (Modul WEBUI). Gemeinsamer Baustein mit fouc-wache: `bin/_seiten-browser.mjs`.
 
+## §41 Datenbank-Regeln haben eine Rechengrenze: Reserve messen, bevor eine Prüfung dazukommt  [B]
+
+> **Verbindlich ab 2026-12-22**, aus dem Projekt myLangSite (PD Katalog-Luecken [17/17]). Dort bekam jede Schreibregel
+> eine Prüfung von Art und Länge je Feld. Die erste Fassung prüfte bei jedem Ändern alle Felder: „Schüler bestätigt
+> die Stunde“ riss die Grenze und wurde abgelehnt. Gemessen blieben beim Anlegen einer Buchung rund 18 Einheiten Platz.
+
+**Die Grenze:** Firestore wertet je Anfrage höchstens **1000 Ausdrücke** aus (dazu höchstens 10 bzw. 20 `get()`/
+`exists()`). Darüber wird die Anfrage **abgelehnt** — mit derselben Meldung wie ein Verbot. Kein Test mit kleinen
+Daten merkt das: ein Stapel mit sechs Terminen und Spiegeln kostet ein Vielfaches eines einzelnen.
+
+**Die Regeln:**
+1. **Vor einer neuen Prüfung messen**, wenn die Regel schon viel prüft (Felder je Art, Listen, `get()`). Gemessen wird
+   mit echten, gültigen Vorgängen — auch dem größten (Stapel, Admin ohne Abkürzung, längste Liste).
+2. **Messen heißt:** im Emulator eine Füllung aus n gleichen Ausdrücken (`true == true &&`) vor die Bedingung setzen und
+   das größte n suchen, bei dem der Vorgang noch erlaubt ist (Halbierung). Das ist die **Reserve**.
+3. **Mindestreserve** festlegen (Vorschlag 10). Darunter ist die Regel voll: erst Platz schaffen, dann erweitern.
+4. **Platz schaffen:** mehrere Prüfungen zu einer zusammenfassen; beim Ändern nur die geänderten Felder prüfen
+   (`diff().affectedKeys()`); billige Prüfungen vor teure stellen (`&&` bricht früh ab); Texte aneinanderhängen und
+   einmal messen.
+5. Die Messung ist ein Werkzeug des Projekts, kein Test in jedem Lauf (sie dauert rund eine bis zwei Minuten).
+   Ihr Ergebnis steht in der progress-Datei der PD, die die Regel ändert. Katalog: FIREBASE-07.
+
+**Vorlage:** myLangSite `bin/regeln-reserve.mjs` (vier Emulator-Projekte nebeneinander, Logiktest ohne Emulator).
+
 ## Memo — Wertschätzung und Umgang miteinander (User 2026-10-14)
 
 Vom User wörtlich so gesagt und zum Festhalten gewünscht (hier sinngemäß gekürzt):
