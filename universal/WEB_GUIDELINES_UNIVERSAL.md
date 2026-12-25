@@ -1624,6 +1624,28 @@ Daten merkt das: ein Stapel mit sechs Terminen und Spiegeln kostet ein Vielfache
 
 **Vorlage:** myLangSite `bin/regeln-reserve.mjs` (vier Emulator-Projekte nebeneinander, Logiktest ohne Emulator).
 
+## §42 Test-Einträge bei fremden Diensten: anlegen, prüfen, sofort löschen, ohne Rückfrage  [B]
+
+> Bestellt vom User am 2026-12-25 (myLangSite): auf die Frage, ob Claude bei Mailgun eine Test-Weiterleitung anlegen und
+> gleich wieder löschen darf: „Ja, immer. Bitte in spezifische Guidelines und universelle Guidelines einfügen.“
+
+Lässt sich eine offene Frage (Tarif, Recht, Verhalten einer Schnittstelle) nur am Dienst selbst klären, legt Claude dort einen
+Test-Eintrag an und löscht ihn im selben Lauf wieder. Dafür wird nicht gefragt. Alle Bedingungen gelten zusammen:
+
+1. **Umkehrbar:** nur etwas Neues, das der Lauf selbst anlegt. Bestehende Einträge werden nie geändert oder gelöscht.
+2. **Wirkungslos für andere:** erfundene Adresse oder Kennung, möglichst eine Aktion, die nichts tut; keine Mail an echte
+   Personen, keine Kosten, kein echtes Geld, kein Umschalten von DNS, Tarif oder Zugangsrechten.
+3. **Erkennbar:** Name oder Beschreibung sagt „Test, wird sofort gelöscht“.
+4. **Nachgezählt:** gelöscht wird über die eigene Kennung, danach zeigt eine Liste, dass nichts übrig ist. Bleibt etwas stehen,
+   wird es dem User gemeldet.
+5. **Schlüssel** werden nie ausgegeben. Ergebnis und Löschung stehen in der progress-Datei.
+
+Die echte Umstellung eines Dienstes bleibt eine eigene Freigabe. Sperren von Claude Code gelten weiter.
+Beleg: Mailgun-Route (match_recipient auf eine erfundene Adresse, Aktion stop()) angelegt 200, gelöscht 200, danach 0 Routen;
+Angaben im Netz zum Tarif hatten sich widersprochen.
+
+---
+
 ## Memo — Wertschätzung und Umgang miteinander (User 2026-10-14)
 
 Vom User wörtlich so gesagt und zum Festhalten gewünscht (hier sinngemäß gekürzt):
