@@ -1,6 +1,6 @@
 # AUDIT_UNIVERSAL.md — Gesamt-Audit für jedes Projekt
 
-Stand 2026-12-12 (Audit des Audits: Schwere-Skala §U6, Register, CI-Beweis, Deploy-Paket, Browser-Server-Vertrag; vorher am selben Tag Modul TEILE). Erstfassung 2026-12-08. Bestellt vom User: *„Der Audit-Prompt soll immer für alle Projekte gelten … muss so angelegt werden, dass es das
+Stand 2026-12-29 (Suchen und Widerlegen getrennt, Bedrohungsmodell). 2026-12-12 (Audit des Audits: Schwere-Skala §U6, Register, CI-Beweis, Deploy-Paket, Browser-Server-Vertrag; vorher am selben Tag Modul TEILE). Erstfassung 2026-12-08. Bestellt vom User: *„Der Audit-Prompt soll immer für alle Projekte gelten … muss so angelegt werden, dass es das
 Projekt scannt und dann sucht, welche Audits dafür angewendet werden müssen.“*
 Gilt für ein Audit auf Zuruf („mach ein Audit“, „Gesamt-Audit“, „Audit Modul X“). Das kleine Audit nach jeder PD bleibt in
 `Prompt_Handling.txt`. Werkzeuge und CI neu einrichten: `assets/audit-prompts/…_ANGEPASST.md`.
@@ -50,6 +50,8 @@ Du prüfst dieses Projekt auf Fehler. Du änderst keinen Code, bis der User die 
 ## 1. Erst verstehen
 - Lies die Regeln des Projekts (CLAUDE.md, Abschnitt „Einstieg“) und die offene Befundliste. Was dort steht, ist kein neuer Befund.
 - Prüfe das Profil unten. Der Scanner sieht nur Muster im Code. Fehlt ein Modul oder passt eines nicht, sag es und begründe es.
+- Lies das Bedrohungsmodell des Projekts (`doc/Bedrohungsmodell.md`): Wem vertraut die App, wer greift an, was ist kein Befund? Fehlt es,
+  schreib zuerst einen Entwurf (höchstens eine Seite) und zeig ihn dem User.
 - Schreib auf: Welche Abläufe dürfen auf keinen Fall schiefgehen (Geld, Daten, Rechte)? Dort beginnst du.
 
 {{PROFIL}}
@@ -58,8 +60,8 @@ Du prüfst dieses Projekt auf Fehler. Du änderst keinen Code, bis der User die 
 Gehe jedes Modul durch. Je Fehlerquelle:
 1. **Orte finden:** Wo könnte das hier vorkommen? Nenne Dateien. Kommt es nirgends vor: „entfällt“ mit Grund.
 2. **Lesen:** den ganzen Weg, nicht nur die Fundstelle. Wer ruft auf, was passiert danach, was passiert im Fehlerfall?
-3. **Widerlegen:** Versuche zu zeigen, dass es KEIN Fehler ist. Gibt es eine Absicherung an anderer Stelle?
-4. **Nachstellen,** wenn möglich: Test, Emulator oder kleines Skript. Nie gegen die Live-Seite und nie mit echten Daten.
+3. **Aufschreiben, nicht aussortieren:** Jeder Verdacht kommt mit Datei, Zeile und „Wenn …, dann …“ in eine Kandidatenliste, auch ein
+   schwacher. Widerlegt wird erst in Abschnitt 4. Wer beim Suchen schon urteilt, lässt echte Fehler still weg.
 
 Fragen, die in jedem Modul helfen:
 - Was, wenn es zweimal passiert? Gleichzeitig? In anderer Reihenfolge? Nur zur Hälfte?
@@ -80,7 +82,14 @@ Sieh im Protokoll der CI nach, dass jede Prüfung dort wirklich lief (ihre eigen
 ist nicht bestanden (PRÜFSTAND §S6).
 {{WERKZEUGE}}
 
-## 4. Befunde
+## 4. Dann widerlegen, getrennt vom Suchen
+Erst wenn die Kandidatenliste fertig ist. Am besten prüft ein frischer Blick ohne den Verlauf der Suche (neue Sitzung nach „/clear“, oder ein
+Unteragent, wenn der User das erlaubt): Er bekommt nur die Liste, das Bedrohungsmodell und den Code, nicht die Begründungen des Suchers.
+1. **Widerlegen:** Versuche zu zeigen, dass es KEIN Fehler ist. Gibt es eine Absicherung an anderer Stelle? Nenne Datei und Zeile dafür.
+2. **Nachstellen,** wenn möglich: Test, Emulator oder kleines Skript. Nie gegen die Live-Seite und nie mit echten Daten.
+3. **Urteil:** bestätigt, widerlegt (mit Beleg) oder offen. „Offen“ bleibt als Verdacht im Bericht. Die Zahl der widerlegten wird genannt.
+
+## 5. Befunde
 Je Befund:
 - Kennung der Fehlerquelle aus dem Katalog, Schwere HOCH / MITTEL / NIEDRIG für DIESEN Fall (Skala in §U6)
 - Datei und Zeile
@@ -96,7 +105,7 @@ Regeln:
 - HOCH wird vor dem Bericht ein zweites Mal von vorn geprüft.
 - Schlüssel und persönliche Daten nie ausgeben, nur Datei und Zeile.
 
-## 5. Bericht
+## 6. Bericht
 1. Das Wichtigste zuerst: höchstens fünf Befunde, in einfacher Sprache.
 2. Alle Befunde, sortiert nach Schwere.
 3. Tabelle je Modul: geprüft, Befunde, was NICHT geprüft wurde und warum.

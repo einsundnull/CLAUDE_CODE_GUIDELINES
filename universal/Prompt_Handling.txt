@@ -229,7 +229,8 @@ berührt hat, untersucht auf:
     während ein HOCH (Treuhand über Mitternacht UTC zu billig) nur in progress-Datei und eigener PD stand.
   - Zweiter Blick bei Geld und Rechten (seit 2026-12-12): hat die PD Geld, Rechte oder Datenbank-Regeln geändert,
     prüft zusätzlich ein frischer Blick ohne den Verlauf der Sitzung den Diff der PD (Claude Code: Skill code-review,
-    Stufe high, über den Commit-Bereich der PD). Grund: wer den Code geschrieben hat, liest beim Audit seine Absicht
+    Stufe high, über den Commit-Bereich der PD, seit 2026-12-29 mit --include-pre-existing --include-nits: ohne die
+    Schalter lässt er alte Fehler und Kleinigkeiten weg). Grund: wer den Code geschrieben hat, liest beim Audit seine Absicht
     mit, nicht den Code. Funde daraus sind Verdacht, bis sie gelesen sind.
   - Was ausgeliefert wird (seit 2026-12-12): Geheimnis-Prüfung auch über das, was der Deploy hochlädt. Ein Deploy aus
     dem lokalen Ordner (Firebase Functions, Skripte mit Upload) nimmt auch von Git ignorierte Dateien mit; gitleaks
