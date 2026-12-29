@@ -223,3 +223,11 @@ Hinweis für [4/5]: Documents\Phoenix Code enthält "German - Kopie" bis "(15)" 
     A10 Akkusymbol in der Taskleiste anklicken (Netzteil steckt) -> Schieber steht ganz rechts "Beste Leistung".
     A11 Task-Manager (Strg+Umschalt+Esc) > Autostart -> kein Eintrag Firefox, nach dem Admin-Befehl auch kein AVGUI.
     A12 Win+G -> Xbox Game Bar zeigt "Aufnahme im Hintergrund" aus.
+
+[9] 2026-12-28 Erneutes Aufräumen (Freigabe User: "Ja, löschen")
+  Frei auf C: vor dem Löschen rund 19 GB, danach 38.75 GB.
+  Testprofile in Temp (german-pc-profile-*, fouc-wache-profile-*, sicht-wache-profile-*, foto-*), älter als
+    2 Stunden und ohne laufenden Chrome: 944 Ordner, 13.61 GB weg. Das Skript kennt diese Gruppe noch nicht.
+  laptop-aufraeumen.ps1 -Loeschen -PlaywrightBehalten: 3.61 GB weg.
+  Ursache: German bin/pages-check.mjs:105 löscht das Profil nur einmal und verschluckt den Fehler. OFFEN, User gefragt.
+  Android-Emulator "schnarch" (angelegt 2026-12-08, mit Android-System rund 8.3 GB): bleibt, User gefragt.

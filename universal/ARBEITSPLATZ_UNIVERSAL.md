@@ -1,7 +1,7 @@
 # ARBEITSPLATZ_UNIVERSAL — Konten, Werkzeuge und Orte (gilt in jeder Sitzung, geladen bei Bedarf)
 
 > **QUELLE:** `CLAUDE_CODE_GUIDELINES/universal/ARBEITSPLATZ_UNIVERSAL.md` (DIES IST DIE QUELLE)
-> **STAND:** 2026-12-10 (§A8 langer Testlauf: Speicher, Fragen, Blöcke); 2026-12-09 (§A6 Sitzung im Projektordner, Menü „Claude-Projekt starten“); 2026-11-06 (lädt als Skill statt in jeder Sitzung); 2026-11-06 (§A5 Benutzerordner und Schlüssel); davor 2026-10-24 (NEU: Kategorie „Arbeitsplatz“ — Konto wechseln auf Zuruf, auch vom Telefon)
+> **STAND:** 2026-12-29 (§A6 Menü: angemeldete E-Mail, neues Konto, Windows Terminal); 2026-12-10 (§A8 langer Testlauf: Speicher, Fragen, Blöcke); 2026-12-09 (§A6 Sitzung im Projektordner, Menü „Claude-Projekt starten“); 2026-11-06 (lädt als Skill statt in jeder Sitzung); 2026-11-06 (§A5 Benutzerordner und Schlüssel); davor 2026-10-24 (NEU: Kategorie „Arbeitsplatz“ — Konto wechseln auf Zuruf, auch vom Telefon)
 >
 > **Diese Datei zielt nicht auf ein Projekt**, sondern auf den Arbeitsplatz des Users:
 > welche Claude-Konten es gibt, wo die Werkzeuge liegen und wie Claude auf Zuruf
@@ -122,6 +122,10 @@ Bestellt vom User am 2026-12-09: *„Wie kann ich dieses und andere Projekte so 
 2. **Am Laptop:** Desktop „Claude-Projekt starten“ → Projekt wählen → Konto wählen (Enter = Konto 1).
    Ein Fenster öffnet Claude im Projektordner, der Startprompt aus dem Register ist die erste Nachricht.
    Ohne Menü: `konto.ps1 sitzung N <projekt>`.
+   Seit 2026-12-29: Menü, Sitzung und Anmeldung laufen im Windows Terminal (die Telefon-Server nicht: sie
+   brauchen PID und minimiertes Fenster). Das Menü zeigt die **wirklich angemeldete** E-Mail; gelb = weicht vom
+   Register ab (nach `/login` in einer Sitzung). „N“ = neues Konto: E-Mail eingeben, in Chrome autorisieren.
+   Es trägt Register und `emails.json` selbst ein; ein abgeschaltetes Konto wird über seine E-Mail wieder aktiv.
 3. **Vom Telefon:** Die Server aus §A2 starten schon im Projektordner (`Invoke-Start`). Der Ordner gilt
    für die ganze Sitzung; anderes Projekt = Server mit diesem Projekt neu starten (`konto.ps1 stop N`, `start N <projekt>`).
 4. **Meldet der Hook beim Start „außerhalb eines Projekts“:** Claude sagt dem User, dass die Projekt-Hooks

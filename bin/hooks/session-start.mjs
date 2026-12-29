@@ -16,6 +16,9 @@ const norm = (p) => resolve(p).toLowerCase();
 export function outsideProject(cwd, projectPaths, home) {
   const here = norm(cwd);
   if (here === norm(home)) return true;
+  // Ein Projektordner selbst ist nie „außerhalb“, auch wenn ein weiteres Projekt darin liegt
+  // (German enthält „Related Projekts\Ringmenü“ — sonst Fehlwarnung bei jedem Start, 2026-12-15).
+  if (projectPaths.some((p) => norm(p) === here)) return false;
   return projectPaths.some((p) => norm(p).startsWith(here + sep));
 }
 

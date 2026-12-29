@@ -1,0 +1,36 @@
+progress_2026-12-29_Projekt-Starter-Konten-Terminal.txt
+=======================================================
+Kategorie: [ST] (eine Sitzung, kein PD nötig)
+
+AUFTRAG (User 2026-12-29)
+  Menü „Claude-Projekt starten“: E-Mail je Konto zeigen, Konto hinzufügen können, Windows Terminal statt altem Fenster.
+
+BEFUND
+  - Das Menü zeigte nur „label“ aus projects.json. Die E-Mails liegen in emails.json (projects.json ist online lesbar).
+  - Im Ordner von Konto 1 ist seit einem /login livessecrets@gmail.com angemeldet, nicht heinold.matthias@gmail.com.
+    Deshalb zeigt das Menü die angemeldete E-Mail, nicht nur die im Register vorgesehene.
+
+GEMACHT (project-hub/bin/konten)
+  [1] konto.ps1: Open-Fenster (Windows Terminal, sonst altes Fenster), listejson, hinzufuegen -Mail, anmelden -OhneVertrauen.
+  [2] konto-eintragen.mjs (neu): schreibt emails.json und projects.json. PS 5.1 würde das JSON-Format zerstören.
+  [3] projekt-starten.ps1: E-Mails, „N“ = neues Konto; nicht angemeldetes Konto wird vor dem Start angemeldet.
+  [4] konto-ui.ps1: Zeilenzahl nach aktiven Konten (war fest 3, ein viertes Konto wäre abgeschnitten).
+  [5] Claude-Projekt-starten.bat und Desktop-Verknüpfung: starten Windows Terminal.
+  [6] ARBEITSPLATZ §A6 und konten/CLAUDE.md ergänzt.
+
+GEPRÜFT (von Claude)
+  - Parser: 3 Skripte ohne Fehler. Eintragen an einer Kopie: vorhanden, aktiviert, Platzhalter, neue Nummer, ungültig.
+  - Ganzer Menüablauf in isolierter Kopie mit Platzhalter statt claude: falsche Eingaben, neues Konto, Anmelden, Sitzung
+    im richtigen Ordner und mit richtigem Konto-Ordner, im Windows Terminal.
+  - NICHT geprüft: echte Anmeldung eines neuen Kontos in Chrome.
+
+AM GERÄT ZU PRÜFEN (User)
+  A1  Doppelklick auf Desktop „Claude-Projekt starten“ → Windows Terminal mit der Projektliste.
+  A2  Projektnummer, Enter → Kontenliste mit E-Mail je Konto. Konto 1 ist gelb.
+  A3  Kontonummer, Enter → Claude startet im Projektordner als Tab im Terminal.
+  A4  In der Kontenliste N, Enter, E-Mail, Enter → Chrome öffnet die Anmeldung. Autorisieren, im Menü Enter →
+      das neue Konto steht in der Liste.
+
+NICHT GEMACHT
+  - Kein Push (project-hub, Guidelines): erst auf Zuruf. Fremde Änderungen im Guidelines-Repo nicht angefasst.
+  - Konto 1 nicht umgemeldet: das /login war eine Handlung des Users.
