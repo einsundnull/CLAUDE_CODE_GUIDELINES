@@ -162,6 +162,11 @@ kosteten Zeit und Token. Niemand sah, zu welchem Projekt sie gehörten.
 Grund (User 2026-12-10): Ein WebKit-Klicktest über alle Abläufe brach wegen Speichermangel ab; ein Test darf
 deshalb nie ausgelassen werden. Testläufe sollen nicht ewig laufen. **Prozesse beendet Claude nur nach Frage.**
 
+0. **Klicktests nur, wenn unumgänglich** (User 2027-01-01). Am Tag läuft ein Klicktest (Browser-Ablauf gegen die App) nur,
+   wenn er kurz ist (pessimistisch geschätzt höchstens 5 Minuten) oder etwas extrem Sicherheitsrelevantes trifft, zum
+   Beispiel Zahlungsverkehr. Alle anderen laufen nachts, damit sie die Arbeit nicht behindern; der User sagt abends
+   Bescheid. Vor jedem Start die Dauer nennen, optimistisch und pessimistisch. Aufgeschobenes steht mit Befehl und Dauer
+   in `WEITERMACHEN_PROMPT.txt`. Ausliefern wartet nicht auf die Nacht. Logiktests laufen wie bisher.
 1. **Vorher messen**: freier RAM, Auslagerungsdatei, freier Platz auf C:, die 30 größten Prozesse
    (`Get-Process | Group-Object ProcessName`, Summe WorkingSet64). Werte in die progress-Datei.
 2. **Fragen, was beendet werden darf** — einzeln je Gruppe, mit Größe und Startzeit: alte Beobachter
