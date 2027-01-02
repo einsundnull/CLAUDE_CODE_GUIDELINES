@@ -1702,6 +1702,32 @@ ganzen alten Stand und muss dort rot sein. Eine erfundene Probe allein reicht ni
 
 ---
 
+## §45 Was man sieht, geht auch: nichts ist zu früh klickbar  [A/B]
+
+> **Verbindlich ab 2027-01-02**, bestellt vom User: *„Wir müssen auf diese zu früh klickbaren UI-Elemente mal weiter eingehen. Das muss im
+> Kalender, im Chat und auf allen anderen Seiten untersucht werden“* und *„Damit das nicht wieder passiert“*. Anlass: Knöpfe standen bis
+> zu 10 Sekunden im Bild, ohne etwas zu tun; ein Fenster sagte „Noch keine Schüler“, weil die Liste noch lud.
+
+1. **Früh binden** (WEBUI-12). Knöpfe, die ohne Daten auskommen (Zurück, Aufklappen, Reiter, Menü), binden in einem kleinen Skript ohne
+   Datenbank und ohne Anmeldung im Seitenkopf. Nicht in ein Modul legen, das hinter wartenden Modulen läuft; `async` löst das nicht sicher.
+2. **Sonst gesperrt ausliefern.** Ein Knopf, dessen Funktion später kommt, steht mit `inert` im HTML und wird NACH dem Binden freigegeben, von
+   demselben Modul, das bindet. Blasser wird er erst nach rund 0,3 s, damit schnelles Laden nicht flackert. Nie still wegwerfen.
+3. **Formulare** fängt ein Skript im HTML ab, bevor das Modul da ist. Sonst lädt Enter die Seite neu, und alle Eingaben sind weg.
+4. **„Nichts da“ erst nach dem Laden** (WEBUI-13). Wer eine Liste liest, die jemand anders füllt, fragt deren Stand: lädt, fertig, Fehler.
+   „Keine …“ gibt es nur bei „fertig“. Ein offenes Fenster füllt sich selbst, gesetzte Haken bleiben.
+5. **Wechsel ohne Blinken** (WEBUI-14). Alter Inhalt bleibt stehen, ist ab dem Klick gesperrt, wird erst nach kurzer Zeit blasser und dann in
+   einem Zug ersetzt. Nicht leeren, nicht zudecken.
+6. **Zusatzangaben halten nichts auf.** Ein nachgeladener Name oder ein Bild bekommt eine Zeitgrenze; die Liste erscheint auch ohne sie.
+
+**Prüfung.** Immer mit gebremstem Netz: am schnellen Testrechner war das Blinken nicht zu sehen und der Test fälschlich grün. Gemessen wird in
+jedem Bild, wie lange ein sichtbarer Knopf ohne Zuhörer bleibt (Grenze 0,7 s). Dazu eine statische Prüfung: Jede Sperre im HTML hat genau eine
+Stelle, die sie aufhebt, sonst bleibt der Knopf für immer zu. Nicht jede Seite mit jeder Rolle gleichzeitig messen: ein überlasteter Rechner
+liefert falsche Zeiten.
+
+**Warum:** Der Klick verschwindet ohne Meldung. Am Entwicklungsrechner fällt es nie auf, mit Handynetz bei jedem Besuch.
+
+---
+
 ## Memo — Wertschätzung und Umgang miteinander (User 2026-10-14)
 
 Vom User wörtlich so gesagt und zum Festhalten gewünscht (hier sinngemäß gekürzt):
