@@ -1646,6 +1646,37 @@ Angaben im Netz zum Tarif hatten sich widersprochen.
 
 ---
 
+## §43 Eine Handlung gilt dem, was beim Klick offen war  [A/B]
+
+> **Verbindlich ab 2027-01-02**, bestellt vom User: *„die Lehren aus den jetzt behobenen Fehlern … in die allgemeinen und
+> app-spezifischen Guidelines aufnehmen“*. Anlass: Ein Audit über Chat, Kalender, Startseite und Anmelden fand 16 Fehler. Die drei
+> schweren hatten dieselbe Ursache: Der Code wartete auf das Netz und las erst danach, für wen die Handlung gilt. Eine private
+> Nachricht ging so an die falsche Person, eine Buchung nur an eine von zweien.
+
+1. **Ziel zuerst festhalten** (GLEICH-10). Wer sendet, hochlädt, bucht oder löscht, legt Empfänger, Woche und Auswahl beim Klick in
+   feste Variablen und reicht sie weiter. Nach einem `await` wird dafür nie ein gemeinsames „gerade offen“ gelesen, auch nicht in
+   Schleifen über mehrere Dateien.
+2. **Nach dem Warten: speichern ja, zeichnen nur bei Gleichheit** (ZUSTAND-07). Die Handlung läuft für ihr altes Ziel zu Ende. Anzeige,
+   Kopfzeile, Zwischenspeicher und „gerade offen“ ändert sie nur, wenn noch dasselbe offen ist.
+3. **„Fertig“ sagt, wofür.** Ein Merkmal wie `ready = true` reicht nicht, wenn sich die Auswahl ändern kann. Es trägt den Schlüssel der
+   Auswahl, für die es gilt (`readyFor === schlüssel`).
+4. **„Lädt schon“ vergisst nichts** (GLEICH-11). Kommt während des Ladens eine Änderung, wird sie gemerkt und danach einmal neu geladen.
+5. **Zustand gehört zu seinem Fall** (ZUSTAND-11, ZUSTAND-10). Entwurf, Bearbeiten-Modus und Auswahl hängen an einer Kennung. Der
+   Wechsel läuft durch EINE Stelle: sichern, leeren, laden. Ändert sich die obere Auswahl, wird die abhängige geleert.
+6. **Ein Nein ist kein Ausfall** (FEHLER-09). Der Ersatzweg läuft nur, wenn der erste Weg nicht antwortet oder kaputt ist. Grenze, Sperre
+   und fehlendes Recht werden gezeigt, mit eigenem Text.
+7. **Codes speichern, Sätze anzeigen** (SPRACHE-06). Verglichen, gemerkt und übertragen werden feste Codes, nie übersetzter Text.
+8. **Jede Angabe im Link hat einen Leser** (TEILE-14). Ein frischer Klick gewinnt gegen einen gemerkten alten Rückweg.
+9. **Neuzeichnen behält Eingaben** (WEBUI-10), auch beim Sprachwechsel. **Sperren beim ersten Klick** (GLEICH-03): vor dem ersten `await`.
+
+**Prüfung.** Kein Zufall und keine geratenen Pausen: Der Klicktest hält die Antwort an einer eingebauten Stelle fest, wechselt Person oder
+Woche, gibt frei und prüft das Ergebnis in der Datenbank, nicht nur am Bildschirm. Er war einmal rot gegen den alten Stand.
+Auch die Reparatur wird geprüft: Ein neuer Fehlerfall (hier das Nein aus Nr. 6) braucht sofort seine eigene Meldung.
+
+**Warum:** Beim Entwickeln antwortet das Netz in Millisekunden, und niemand wechselt so schnell. Am Handy dauert es Sekunden.
+
+---
+
 ## Memo — Wertschätzung und Umgang miteinander (User 2026-10-14)
 
 Vom User wörtlich so gesagt und zum Festhalten gewünscht (hier sinngemäß gekürzt):
