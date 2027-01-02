@@ -1677,6 +1677,31 @@ Auch die Reparatur wird geprüft: Ein neuer Fehlerfall (hier das Nein aus Nr. 6)
 
 ---
 
+## §44 Was still scheitert, fällt niemandem auf  [A/B]
+
+> **Verbindlich ab 2027-01-02**, bestellt vom User: *„alle nötigen Paragraphen in die app-spezifischen und universellen Guidelines, die
+> nötig sind, um diese Fehler beim nächsten Mal von vornherein zu verhindern“*. Anlass: Rückblick auf zwei Wochen Fehler. Die meisten
+> waren einmal an EINER Stelle behoben worden und standen an anderen weiter im Code.
+
+1. **Ergebnis ansehen** (FEHLER-10). Eine Funktion wirft ODER meldet `{ success: false }`; im Kopf steht, welches von beiden. Wer eine
+   meldende Funktion ruft, prüft das Ergebnis vor dem nächsten Schritt. Vor Geld, Mail und der Meldung „gespeichert“ gilt das immer.
+2. **Fehlschlag nicht merken** (FEHLER-11). Wer ein Lade-Versprechen aufhebt (`p = p || laden()`), leert es im Fehlerfall wieder.
+3. **„Zurück“ mitdenken** (WEBUI-11). Aufräumen bei `pagehide` beginnt mit `if (e.persisted) return;` und ohne `{ once: true }`. Ausnahme
+   sind Kamera und Mikrofon: immer aus.
+4. **Uhr des Ereignisses** (ZEIT-06). Dauer von Tippen und Wischen aus `e.timeStamp`, nie aus `Date.now()`.
+5. **Kennungen bei Massen-Anlage** (ZUSTAND-05). Uhrzeit plus wenige Zufallszeichen reicht in einer Schleife nicht: laufende Nummer oder
+   `crypto.randomUUID()`.
+6. **Globale Namen** (QUALI-03). `if (window.x)` verdeckt, dass niemand `x` setzt. Beim Umbenennen oder Löschen alle Leser mitnehmen.
+7. **Nach jedem Fehler: wo noch?** Ist ein Fehler behoben, wird seine FORM in der ganzen App gesucht, bevor er als erledigt gilt. Kommt die
+   Form zweimal vor, wird daraus eine statische Prüfung mit Register: jede Stelle hat ein Urteil und einen Grund, eine neue macht den Test rot.
+
+**Prüfung.** Jede Regel der Suche zeigt einmal den echten alten Fehler und schweigt bei der Lösung. Dazu läuft das Werkzeug gegen den
+ganzen alten Stand und muss dort rot sein. Eine erfundene Probe allein reicht nicht: Sie sieht oft anders aus als der echte Fehler.
+
+**Warum:** Diese Fehler werfen nichts und stehen in keiner Konsole. Gemerkt werden sie erst bei schlechtem Netz oder nach „Zurück“.
+
+---
+
 ## Memo — Wertschätzung und Umgang miteinander (User 2026-10-14)
 
 Vom User wörtlich so gesagt und zum Festhalten gewünscht (hier sinngemäß gekürzt):
